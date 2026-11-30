@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a1206">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Piva">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cdefs%3E%3CradialGradient id=%22bg%22 cx=%2250%25%22 cy=%2238%25%22 r=%2270%25%22%3E%3Cstop offset=%220%22 stop-color=%22#3a2810%22/%3E%3Cstop offset=%221%22 stop-color=%22#140d04%22/%3E%3C/radialGradient%3E%3ClinearGradient id=%22beer%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%220%22%3E%3Cstop offset=%220%22 stop-color=%22#e8901a%22/%3E%3Cstop offset=%22.45%22 stop-color=%22#ffc14d%22/%3E%3Cstop offset=%221%22 stop-color=%22#d97f12%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22foam%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22#ffffff%22/%3E%3Cstop offset=%221%22 stop-color=%22#f3e6c8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22512%22 height=%22512%22 fill=%22url(#bg)%22/%3E%3Cpath d=%22M338 205h34a46 46 0 0 1 46 46v52a46 46 0 0 1-46 46h-34%22 fill=%22none%22 stroke=%22#f3e6c8%22 stroke-opacity=%22.9%22 stroke-width=%2226%22 stroke-linejoin=%22round%22/%3E%3Crect x=%22140%22 y=%22176%22 width=%22210%22 height=%22218%22 rx=%2226%22 fill=%22url(#beer)%22/%3E%3Crect x=%22166%22 y=%22200%22 width=%2216%22 height=%22170%22 rx=%228%22 fill=%22#fff%22 opacity=%22.35%22/%3E%3Crect x=%22300%22 y=%22200%22 width=%2212%22 height=%22170%22 rx=%226%22 fill=%22#7a3e00%22 opacity=%22.18%22/%3E%3Ccircle cx=%22220%22 cy=%22330%22 r=%227%22 fill=%22#fff%22 opacity=%22.55%22/%3E%3Ccircle cx=%22250%22 cy=%22290%22 r=%225%22 fill=%22#fff%22 opacity=%22.5%22/%3E%3Ccircle cx=%22268%22 cy=%22345%22 r=%226%22 fill=%22#fff%22 opacity=%22.45%22/%3E%3Ccircle cx=%22232%22 cy=%22250%22 r=%224%22 fill=%22#fff%22 opacity=%22.5%22/%3E%3Cg fill=%22url(#foam)%22%3E%3Ccircle cx=%22160%22 cy=%22172%22 r=%2234%22/%3E%3Ccircle cx=%22205%22 cy=%22150%22 r=%2242%22/%3E%3Ccircle cx=%22258%22 cy=%22146%22 r=%2244%22/%3E%3Ccircle cx=%22308%22 cy=%22160%22 r=%2238%22/%3E%3Ccircle cx=%22336%22 cy=%22184%22 r=%2224%22/%3E%3Crect x=%22132%22 y=%22168%22 width=%22222%22 height=%2234%22 rx=%2214%22/%3E%3Cpath d=%22M300 196v26a12 12 0 0 0 24 0v-26z%22/%3E%3Cpath d=%22M176 196v14a10 10 0 0 0 20 0v-14z%22/%3E%3C/g%3E%3Crect x=%22132%22 y=%22386%22 width=%22226%22 height=%2222%22 rx=%2211%22 fill=%22#f3e6c8%22 opacity=%22.9%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Počítadlo piv</title>
+<style>
+  :root {
+    --bg: #1a1206; --card: #2a1e0c; --line: #3d2c12;
+    --amber: #f5a623; --amber2: #ffcf6b; --foam: #fff7e6;
+    --muted: #b59b74; --red: #e5533d; --green: #6cc070;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--foam);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 16px calc(90px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 6px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .count { text-align: center; padding: 14px 0 6px; }
+  .count .num { font-size: 92px; font-weight: 800; line-height: 1; color: var(--amber2); font-variant-numeric: tabular-nums; }
+  .count .lbl { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* Gauge tiles */
+  .stat[data-g] { display: flex; align-items: center; gap: 9px; padding: 10px 10px; }
+  .stat[data-g] .txt { min-width: 0; flex: 1; }
+  .stat[data-g] .v { font-size: 21px; white-space: nowrap; }
+  .stat[data-g] .k { line-height: 1.25; }
+  .stat .s { font-size: 10px; color: var(--muted); opacity: .75; margin-top: 2px; }
+  .gauge { width: 50px; height: 50px; flex: none; }
+  .gauge circle { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+  .gauge .trk { stroke: #120c03; }
+  .gauge text { font-size: 15px; text-anchor: middle; dominant-baseline: central; fill: var(--foam); font-weight: 700; }
+  .gauge text.pct { font-size: 12px; }
+  /* Ring around the big counter = progress of the current beer */
+  .count .ringwrap { position: relative; width: 180px; height: 180px; margin: 0 auto; }
+  .count .ringwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .count .ringwrap circle { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+  .count .ringwrap .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 80px; }
+  .count .ringcap { color: var(--muted); font-size: 12px; margin-top: 4px; min-height: 15px; }
+  .stat .k { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .current { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .current.idle { border-style: dashed; }
+  .current .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .current .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .current .links { display: flex; gap: 8px; margin-top: 12px; }
+  .current .links button { flex: 1; padding: 9px; font-size: 14px; background: #120c03; border: 1px solid var(--line); color: var(--amber2); }
+  .current .links button.cancel { color: #ff9b85; }
+  .bar { height: 12px; background: #120c03; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--amber2)); transition: width .5s; }
+  .bar.over > div { background: linear-gradient(90deg, var(--red), #ff8a65); }
+  button { font: inherit; border: none; border-radius: 14px; cursor: pointer; color: inherit; }
+  .main-btn { width: 100%; padding: 22px; font-size: 22px; font-weight: 800; background: var(--amber);
+    color: #2a1800; box-shadow: 0 6px 0 #a86a0b; margin-bottom: 10px; }
+  .main-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a86a0b; }
+  .alt-btn { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; background: var(--card);
+    border: 2px solid var(--amber); color: var(--amber2); margin-bottom: 14px; }
+  .alt-btn:active { background: var(--line); }
+  .row-btns { display: flex; gap: 10px; margin-bottom: 18px; }
+  .sec { flex: 1; padding: 14px; background: var(--card); border: 1px solid var(--line); font-weight: 600; }
+  .sec:active { background: var(--line); }
+  .sec.danger { color: var(--red); }
+  .sec:disabled { opacity: .35; }
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 8px 0; text-transform: uppercase; letter-spacing: 1px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; }
+  li.brk { background: transparent; border-style: dashed; padding: 4px 12px; color: var(--muted); font-size: 12px; justify-content: center; }
+  li .n { font-weight: 800; color: var(--amber2); min-width: 34px; }
+  li .t { flex: 1; }
+  li .t small { color: var(--muted); display: block; font-size: 12px; }
+  li button { padding: 8px 11px; background: #3a1a12; color: #ff9b85; font-size: 14px; }
+  li .edit { background: #2f2a12; color: var(--amber2); }
+  button.armed { background: var(--red) !important; color: #fff !important; }
+  .empty { color: var(--muted); text-align: center; padding: 16px; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 160%);
+    background: var(--foam); color: #2a1800; padding: 10px 10px 10px 16px; border-radius: 14px; display: flex; gap: 12px;
+    align-items: center; font-weight: 600; transition: transform .25s; box-shadow: 0 8px 24px #0008; width: calc(100% - 32px); max-width: 488px; z-index: 20; }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast span { flex: 1; }
+  .toast button { background: #2a1800; color: var(--amber2); padding: 10px 14px; font-weight: 800; }
+  .start-screen { text-align: center; padding: 40px 10px; }
+  .start-screen .mug { font-size: 90px; }
+  .start-screen p { color: var(--muted); }
+  .start-time { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 18px; color: var(--muted); }
+  input[type=time] { font: inherit; font-size: 22px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: #120c03; color: var(--foam); color-scheme: dark; }
+  .hidden { display: none !important; }
+  .pee-btn { padding: 12px 18px; font-size: 17px; font-weight: 800; background: #7cc4e8; color: #0d2633; box-shadow: 0 4px 0 #3f8fb5; }
+  .pee-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3f8fb5; }
+  .current.pee .links button:disabled { opacity: .35; }
+  #shareText { width: 100%; font: inherit; font-size: 14px; line-height: 1.4; background: #120c03; color: var(--foam);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px; resize: vertical; margin-bottom: 10px; }
+  .share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .share-grid .ok { grid-column: 1 / -1; padding: 14px; }
+  .share-grid .sec { padding: 12px; }
+  #shareModal .sheet { max-height: 92vh; overflow-y: auto; }
+  .datatext { width: 100%; font: 12px/1.35 ui-monospace, Menlo, monospace; background: #120c03; color: var(--foam);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px; resize: vertical; margin-bottom: 10px; word-break: break-all; }
+  .filepick { position: relative; overflow: hidden; text-align: center; display: flex; align-items: center; justify-content: center; }
+  .filepick input { position: absolute; inset: 0; opacity: 0; font-size: 100px; }
+  .rule { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+  .rule-g { width: 130px; height: 130px; flex: none; }
+  .rule-g circle { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dasharray .6s ease, stroke .3s; }
+  .rule-g .trk { stroke: #120c03; }
+  .rule-g line { stroke: var(--foam); stroke-width: 3; stroke-linecap: round; }
+  .rule-g text { text-anchor: middle; fill: var(--foam); }
+  #ruleNum { font-size: 34px; font-weight: 800; dominant-baseline: middle; }
+  #ruleOf { font-size: 13px; fill: var(--muted); }
+  .rule-txt { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; }
+  .dayhint { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 15px; }
+  .dayhint.warn { color: #ff9b85; font-weight: 600; }
+  .sober-warn { font-size: 12px; color: #ff9b85; line-height: 1.35; margin-top: 6px; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .set-row label { font-size: 15px; }
+  .set-row input, .set-row select { font: inherit; font-size: 16px; width: 55%; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: #120c03; color: var(--foam); color-scheme: dark; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 6px 0 4px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--amber); }
+  .chart { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 8px; margin-bottom: 12px; }
+  .chart h3 { margin: 0 0 2px; font-size: 15px; }
+  .chart .cap { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  .chart svg text { font-family: inherit; fill: var(--muted); font-size: 11px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .tip { position: fixed; z-index: 30; pointer-events: none; background: var(--foam); color: #2a1800; font-size: 13px;
+    font-weight: 600; padding: 6px 9px; border-radius: 8px; box-shadow: 0 4px 14px #0008; white-space: nowrap; transform: translate(-50%, -100%); }
+  .modal { position: fixed; inset: 0; background: #000a; display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet { background: var(--card); border: 1px solid var(--line); border-radius: 18px 18px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 18px; }
+  .sheet p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field .in { display: flex; gap: 8px; }
+  .field input { flex: 1; min-width: 0; text-align: center; font-size: 26px; }
+  .field .q { padding: 0 12px; background: #120c03; border: 1px solid var(--line); font-size: 13px; color: var(--amber2); }
+  .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 4px 0 8px; }
+  .sheet .row-btns { margin: 0; }
+  .sheet .ok { flex: 1; padding: 14px; background: var(--amber); color: #2a1800; font-weight: 800; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍺 Počítadlo piv</h1>
+  <span class="sub" id="sessionInfo"></span>
+</header>
+
+<!-- Start screen -->
+<section id="startView" class="start-screen">
+  <div class="mug">🍺</div>
+  <p>Právě jsi dorazil do hospody? Spusť sezení hned —<br>čekání na výčepního se počítá jako čas bez piva.</p>
+  <div class="start-time">Čas <input type="time" id="startTime"></div>
+  <button class="main-btn" id="arriveBtn">🚶 Dorazil jsem, čekám na pivo</button>
+  <button class="alt-btn" id="startBtn">🍺 Už mám pivo</button>
+  <p>Už jsi nějaká měl? Spusť sezení a přidej je přes <b>+ Přidat dřívější pivo</b>.</p>
+  <button class="sec data-open" style="width:100%;margin-top:6px">💾 Importovat uložené sezení</button>
+  <button class="sec install-btn hidden" style="width:100%;margin-top:8px">📲 Nainstalovat aplikaci</button>
+</section>
+
+<!-- Main view -->
+<section id="mainView" class="hidden">
+  <div class="count">
+    <div class="ringwrap">
+      <svg viewBox="0 0 180 180" aria-hidden="true">
+        <circle cx="90" cy="90" r="82" stroke="#2a1e0c"/>
+        <circle cx="90" cy="90" r="82" id="ring" stroke="#f5a623" stroke-dasharray="0 999"/>
+      </svg>
+      <div class="num" id="count">0</div>
+    </div>
+    <div class="lbl">vypitých piv</div>
+    <div class="ringcap" id="ringCap"></div>
+  </div>
+
+  <div id="endedBtns" class="hidden">
+    <button class="main-btn" id="newSessionBtn">🍺 Začít nové sezení</button>
+  </div>
+
+  <!-- Buttons while drinking -->
+  <div id="drinkBtns">
+    <button class="main-btn" id="nextBtn">✓ Dopito → další pivo</button>
+    <button class="alt-btn" id="finishBtn">✓ Dopito, nové zatím nemám</button>
+  </div>
+  <!-- Button while on a break -->
+  <div id="idleBtns" class="hidden">
+    <button class="main-btn" id="newBtn">🍺 Mám nové pivo</button>
+    <button class="alt-btn" id="newPastBtn">Mám ho už dřív… nastavit čas</button>
+  </div>
+
+  <!-- Current beer / break card -->
+  <div class="current" id="curCard">
+    <div id="drinkingBox">
+      <div class="row">
+        <span class="sub">Piju pivo #<span id="curNo">1</span> · od <span id="curSince"></span></span>
+        <span class="sub" id="curElapsed">0:00</span>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <span class="big" id="eta">—</span>
+        <span class="sub" id="etaLbl">odhad do dopití</span>
+      </div>
+      <div class="bar" id="bar"><div></div></div>
+      <div class="links">
+        <button id="editCurBtn">Upravit začátek</button>
+        <button class="cancel" id="cancelCurBtn">Nepiju</button>
+      </div>
+    </div>
+    <div id="idleBox" class="hidden">
+      <div class="row">
+        <span class="sub" id="idleTitle">Žádné pivo v ruce 🫗</span>
+        <span class="sub" id="lastDone"></span>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <span class="big" id="breakTime">0:00</span>
+        <span class="sub" id="breakLbl">pauza zatím</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toilet counter -->
+  <div class="current pee" id="peeCard">
+    <div class="row">
+      <span class="sub">🚽 Návštěvy záchodu</span>
+      <span class="sub" id="peeLast"></span>
+    </div>
+    <div class="row" style="margin-top:6px;align-items:center">
+      <span class="big" id="peeCount">0</span>
+      <button class="pee-btn" id="peeBtn">💧 +1 Čůrání</button>
+    </div>
+    <div class="sub" id="peeStats" style="margin-top:6px"></div>
+    <div class="links">
+      <button id="peePastBtn">+ Dřívější…</button>
+      <button class="cancel" id="peeUndoBtn">↶ Smazat poslední</button>
+    </div>
+  </div>
+
+  <!-- Pub rule checker: hours in pub × 2 + 1 = beers -->
+  <div class="current" id="ruleCard">
+    <div class="sub">📐 Hospodské pravidlo: hodiny v hospodě × 2 + 1 = piva</div>
+    <div class="rule">
+      <svg class="rule-g" viewBox="0 0 140 140" aria-hidden="true">
+        <circle class="trk" cx="70" cy="70" r="56"/>
+        <circle id="ruleArc" cx="70" cy="70" r="56"/>
+        <line id="ruleTick" x1="70" y1="6" x2="70" y2="24"/>
+        <text id="ruleNum" x="70" y="72">0</text>
+        <text id="ruleOf" x="70" y="98">z 1,0</text>
+      </svg>
+      <div class="rule-txt">
+        <div id="ruleEq" style="font-weight:700"></div>
+        <div class="sub" id="ruleNext" style="margin-top:4px"></div>
+        <div id="ruleStatus" style="margin-top:8px;font-weight:700"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown after the session has been ended -->
+  <div class="current hidden" id="endedCard">
+    <div class="row">
+      <span class="sub">🏁 Sezení ukončeno</span>
+      <span class="sub" id="endedRange"></span>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span class="big" id="endedTotal">0:00</span>
+      <span class="sub">celkem</span>
+    </div>
+    <div class="links">
+      <button id="resumeBtn">↺ Pokračovat</button>
+      <button id="editEndBtn">Upravit konec</button>
+    </div>
+    <div class="links">
+      <button class="share-open" style="background:#7cc4e8;color:#0d2633;border-color:#7cc4e8;font-weight:700">📤 Poslat zprávu manželce</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="stat" data-g="avg" data-i="⏱"><div class="v" id="avg">—</div><div class="k">průměr na pivo</div></div>
+    <div class="stat" data-g="bph" data-i="🍺"><div class="v" id="bph">—</div><div class="k">piv za hodinu</div></div>
+    <div class="stat" data-g="total" data-i="🕒"><div class="v" id="total">0:00</div><div class="k">doba sezení</div></div>
+    <div class="stat" data-g="avgBreak" data-i="⏸"><div class="v" id="avgBreak">—</div><div class="k">průměrná pauza</div></div>
+    <div class="stat" data-g="withBeer" data-pct="1"><div class="v" id="withBeer">0:00</div><div class="k">čas s pivem</div></div>
+    <div class="stat" data-g="noBeer" data-pct="1" data-c="#857049"><div class="v" id="noBeer">0:00</div><div class="k">čas bez piva</div></div>
+    <div class="stat" data-g="fastest" data-i="🐇"><div class="v" id="fastest">—</div><div class="k">nejrychlejší pivo</div></div>
+    <div class="stat" data-g="slowest" data-i="🐢"><div class="v" id="slowest">—</div><div class="k">nejpomalejší pivo</div></div>
+  </div>
+
+  <h2>Grafy</h2>
+  <div class="chart">
+    <h3>Kdy vystřízlivím 🥴</h3>
+    <div class="cap" id="soberCap"></div>
+    <div id="chSober"></div>
+    <div class="legend" style="flex-wrap:wrap;gap:4px 12px"><span>━ zatím</span><span>╍ odhad (pomalé odbourávání 0,10 ‰/h)</span><span style="opacity:.6">━ rychlé odbourávání 0,15 ‰/h</span></div>
+    <div class="sober-warn">⚠️ Jen hrubý odhad (Widmarkův vzorec), každý odbourává jinak. Za volantem v ČR platí <b>0,0 ‰</b> — podle tohohle grafu nikdy neřiď. 🚕</div>
+    <button class="sec set-open" style="width:100%;margin-top:8px">⚙️ Váha, pohlaví, druh piva</button>
+  </div>
+  <div class="chart">
+    <h3>Průběh sezení</h3>
+    <div class="cap">Kdy jsi měl pivo v ruce a kdy čekal / měl pauzu. Klepni na blok pro detail.</div>
+    <div id="chTimeline"></div>
+    <div class="legend"><span><i style="background:#f5a623"></i>S pivem</span><span><i style="background:#857049"></i>Bez piva</span><span><i style="background:#7cc4e8;border-radius:50%"></i>Záchod</span></div>
+  </div>
+  <div class="chart">
+    <h3>Čas na pivo</h3>
+    <div class="cap">Jak dlouho ti trvalo každé pivo. Čárkovaná čára = tvůj průměr.</div>
+    <div id="chDur"></div>
+  </div>
+
+  <div class="row-btns">
+    <button class="sec" id="pastBtn">+ Přidat dřívější pivo</button>
+    <button class="sec" id="undoBtn">↶ Smazat poslední</button>
+  </div>
+  <div class="row-btns">
+    <button class="sec share-open" style="color:#0d2633;background:#7cc4e8;border-color:#7cc4e8">📤 Poslat manželce</button>
+  </div>
+  <div class="row-btns" id="endRow">
+    <button class="sec" id="endBtn" style="color:var(--amber2);border-color:var(--amber)">⏹ Ukončit sezení</button>
+  </div>
+  <div class="row-btns">
+    <button class="sec" id="editArriveBtn">Upravit čas příchodu</button>
+    <button class="sec danger" id="resetBtn">Smazat sezení</button>
+  </div>
+  <div class="row-btns">
+    <button class="sec data-open">💾 Export / Import</button>
+    <button class="sec install-btn hidden">📲 Nainstalovat</button>
+  </div>
+
+  <h2>Piva</h2>
+  <ul id="list"></ul>
+</section>
+
+<!-- Settings sheet (for the sober estimate and fun stats) -->
+<div class="modal hidden" id="setModal">
+  <div class="sheet">
+    <h3>⚙️ Nastavení</h3>
+    <p>Použije se pro odhad vystřízlivění. Ukládá se jen v tomhle prohlížeči.</p>
+    <div class="set-row"><label for="setKg">Váha (kg)</label><input type="number" id="setKg" min="35" max="250" step="1" inputmode="numeric"></div>
+    <div class="set-row"><label for="setSex">Pohlaví</label>
+      <select id="setSex"><option value="m">muž</option><option value="f">žena</option></select></div>
+    <div class="set-row"><label for="setDeg">Pivo (0,5 l)</label>
+      <select id="setDeg">
+        <option value="10">desítka (~4 %)</option>
+        <option value="11">jedenáctka (~4,5 %)</option>
+        <option value="12">dvanáctka (~5 %)</option>
+        <option value="14">silné (~6 %)</option>
+      </select></div>
+    <div class="err" id="setErr"></div>
+    <div class="row-btns">
+      <button class="sec" id="setCancel">Zrušit</button>
+      <button class="ok" id="setOk">Uložit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Time editor sheet -->
+<div class="modal hidden" id="modal">
+  <div class="sheet">
+    <h3 id="mTitle"></h3>
+    <p id="mText"></p>
+    <div id="mFields"></div>
+    <div class="err" id="mErr"></div>
+    <div class="row-btns">
+      <button class="sec" id="mCancel">Zrušit</button>
+      <button class="ok" id="mOk">Uložit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share sheet -->
+<div class="modal hidden" id="shareModal">
+  <div class="sheet">
+    <h3>Poslat manželce 💌</h3>
+    <p>Náhled — text můžeš před odesláním upravit.</p>
+    <textarea id="shareText" rows="9"></textarea>
+    <div class="share-grid">
+      <button class="ok" id="shNative">📤 Sdílet…</button>
+      <a class="sec" id="shWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center">WhatsApp</a>
+      <button class="sec" id="shSms">SMS</button>
+      <button class="sec" id="shMail">E-mail</button>
+      <button class="sec" id="shCopy">📋 Kopírovat text</button>
+      <button class="sec" id="shImg">🖼 Sdílet jako obrázek</button>
+    </div>
+    <div class="err" id="shMsg" style="color:var(--green)"></div>
+    <div class="row-btns"><button class="sec" id="shClose">Zavřít</button></div>
+  </div>
+</div>
+
+<!-- File input for import: no "accept" filter, because phones often don't label .json files
+     correctly and would grey them out. Visually hidden but not display:none (some browsers
+     refuse to open a picker for a display:none input). -->
+<input type="file" id="importFile" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
+
+<!-- Export / import sheet -->
+<div class="modal hidden" id="dataModal">
+  <div class="sheet" style="max-height:94vh;overflow-y:auto">
+    <h3>💾 Export / Import</h3>
+
+    <div id="exportBox">
+      <p><b>Export</b> — záloha tohoto sezení. Zkopíruj si ji na bezpečné místo (poznámky, chat sám se sebou),
+         nebo ji přenes do jiného prohlížeče a tam importuj.</p>
+      <textarea id="exportText" class="datatext" rows="5" readonly></textarea>
+      <div class="share-grid">
+        <button class="sec" id="exCopy">📋 Kopírovat</button>
+        <button class="sec" id="exDl">⬇ Stáhnout soubor</button>
+        <button class="sec" id="exShare">📤 Sdílet soubor</button>
+        <button class="sec" id="exCsv">📊 Kopírovat jako tabulku (CSV)</button>
+      </div>
+      <div class="err" id="exMsg" style="color:var(--green)"></div>
+    </div>
+
+    <p style="margin-top:6px"><b>Import</b> — vlož exportovaný text nebo vyber soubor .json.
+       <b>Nahradí</b> aktuální sezení (dá se vrátit).</p>
+    <textarea id="importText" class="datatext" rows="4" placeholder="Sem vlož exportovaný text…"></textarea>
+    <div class="share-grid">
+      <button class="sec" id="importPick">📂 Vybrat soubor</button>
+      <button class="ok" id="imDo" style="grid-column:auto;padding:12px">⬆ Importovat</button>
+    </div>
+    <div class="err" id="imMsg"></div>
+
+    <div class="row-btns" style="margin-top:4px"><button class="sec" id="dataClose">Zavřít</button></div>
+  </div>
+</div>
+
+<!-- Picture viewer: fallback when the phone can't share images from this page -->
+<div class="modal hidden" id="imgModal" style="z-index:15">
+  <div class="sheet" style="max-height:94vh;overflow-y:auto">
+    <h3>Uložit obrázek</h3>
+    <p><b>Podrž prst na obrázku</b> a zvol <b>Uložit do Fotek</b> / <b>Stáhnout obrázek</b> / <b>Sdílet</b>.
+       Pak ho pošli manželce z galerie.</p>
+    <img id="imgView" alt="Obrázek s pivní zprávou" style="width:100%;border-radius:12px;display:block;margin-bottom:12px;-webkit-touch-callout:default">
+    <div class="row-btns">
+      <button class="sec" id="imgDl" style="color:var(--amber2)">⬇ Uložit obrázek</button>
+      <button class="sec" id="imgClose">Zavřít</button>
+    </div>
+    <div class="err" id="imgMsg" style="color:var(--green)"></div>
+  </div>
+</div>
+
+<div class="tip hidden" id="tip"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">ZPĚT</button></div>
+
+<script>
+/*
+  State:
+    beers: [{ s: startMs, e: endMs }]   finished beers
+    cur:   startMs | null               beer in hand (null = on a break)
+    active: true once a session has started
+    start: arrival time (session start) – may be before the first beer
+*/
+const KEY = 'beerCounter.v2';
+let state = load();
+// Sessions saved by older versions have no arrival time: use the first beer's start,
+// so the "before you arrived" check protects them too.
+if (state.active && state.start == null) {
+  const st0 = state.beers.map(x => x.s).concat(state.cur != null ? [state.cur] : []);
+  if (st0.length) state.start = Math.min(...st0);
+}
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.beers)) return s;
+  } catch (e) {}
+  // Migrate from v1 (list of finish times, always drinking)
+  try {
+    const o = JSON.parse(localStorage.getItem('beerCounter.v1'));
+    if (o && o.start != null && Array.isArray(o.beers)) {
+      const ends = [...o.beers].sort((a, b) => a - b);
+      return { active: true, cur: ends.length ? ends[ends.length - 1] : o.start,
+               beers: ends.map((e, i) => ({ s: i ? ends[i - 1] : o.start, e })) };
+    }
+  } catch (e) {}
+  return { active: false, cur: null, beers: [] };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const sorted = () => [...state.beers].sort((a, b) => a.s - b.s);
+const snapshot = () => JSON.parse(JSON.stringify(state));
+
+function fmt(ms) {
+  if (ms == null || !isFinite(ms)) return '—';
+  ms = Math.max(0, ms);
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+const pad = n => String(n).padStart(2, '0');
+const clock = t => new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+// Czech plurals: 1 pivo, 2–4 piva, 5+ piv (decimals use the 2–4 form: 1,5 piva)
+const pl = (n, one, few, many) => { const a = Math.abs(n); return !Number.isInteger(a) ? few : a === 1 ? one : a >= 2 && a <= 4 ? few : many; };
+const piv = n => pl(n, 'pivo', 'piva', 'piv');
+const dec = (x, d = 1) => x.toFixed(d).replace('.', ',');
+const toHM = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+// "HH:MM" -> most recent timestamp with that clock time that isn't later than `ref` (default now).
+// So 23:40 typed at 00:30 means last night.
+function fromHM(hm, ref = Date.now()) {
+  if (!/^\d{1,2}:\d{2}/.test(hm || '')) return null;
+  const [h, m] = hm.split(':').map(Number);
+  // Pick the day so the time falls in a window around `ref`: up to 18 h before it or 6 h after it.
+  // A time a bit later than now stays TODAY (and is then reported as "in the future")
+  // instead of silently jumping back to yesterday. 23:40 typed at 00:30 still means last night.
+  const d = new Date(ref); d.setHours(h, m, 0, 0);
+  if (d.getTime() > ref + 6 * 3600000) d.setDate(d.getDate() - 1);
+  else if (d.getTime() <= ref - 18 * 3600000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+// Earliest beer start (finished or current), or null
+function firstBeerStart() {
+  const cands = state.beers.map(x => x.s);
+  if (state.cur != null) cands.push(state.cur);
+  return cands.length ? Math.min(...cands) : null;
+}
+function sessionStart() {
+  const f = firstBeerStart();
+  if (state.start == null) return f;            // older saved sessions
+  return f == null ? state.start : Math.min(state.start, f);
+}
+// "Now" for stats: frozen at the end time once the session is stopped
+const isEnded = () => state.end != null;
+const nowT = () => isEnded() ? state.end : Date.now();
+
+// ---------- Gauges (270° arcs) ----------
+const G_R = 20, G_C = 2 * Math.PI * G_R, G_ARC = 0.75 * G_C;
+document.querySelectorAll('.stat[data-g]').forEach(tile => {
+  const id = tile.dataset.g, color = tile.dataset.c || '#f5a623';
+  const center = tile.dataset.pct ? `<text class="pct" x="25" y="25" id="gt_${id}">0%</text>`
+                                  : `<text x="25" y="26">${tile.dataset.i || ''}</text>`;
+  const txt = document.createElement('div');
+  txt.className = 'txt';
+  while (tile.firstChild) txt.appendChild(tile.firstChild);
+  txt.insertAdjacentHTML('beforeend', `<div class="s" id="gs_${id}"></div>`);
+  tile.innerHTML = `<svg class="gauge" viewBox="0 0 50 50" aria-hidden="true">
+      <circle class="trk" cx="25" cy="25" r="${G_R}" stroke-dasharray="${G_ARC} ${G_C}" transform="rotate(135 25 25)"/>
+      <circle cx="25" cy="25" r="${G_R}" id="g_${id}" stroke="${color}" stroke-dasharray="0 ${G_C}" transform="rotate(135 25 25)"/>
+      ${center}</svg>`;
+  tile.appendChild(txt);
+});
+function setGauge(id, value, max, scaleText) {
+  const f = value == null || !(max > 0) ? 0 : Math.max(0, Math.min(1, value / max));
+  $('g_' + id).setAttribute('stroke-dasharray', `${f * G_ARC} ${G_C}`);
+  const pt = $('gt_' + id);
+  if (pt) pt.textContent = max > 0 ? Math.round(f * 100) + '%' : '–';
+  else $('gs_' + id).textContent = scaleText || '';
+}
+
+// ---------- Pub rule: hours in pub × 2 + 1 = beers ----------
+// Target grows continuously with time in the pub. Within ±0.5 beer of the target counts as "on track".
+const hm = ms => { const m = Math.round(Math.max(0, ms) / 60000); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+const RULE_COL = { match: '#6cc070', behind: '#f5a623', ahead: '#7cc4e8' };
+function ruleCheck(n, sessionMs) {
+  const hours = sessionMs / 3600000, target = hours * 2 + 1, diff = n - target;
+  const t1 = target.toFixed(1), d1 = Math.abs(diff).toFixed(1);
+  const dd = Math.abs(diff), dc = dec(dd);
+  if (dd < 0.5) return { hours, target, diff, state: 'match', text: '✅ Pravidlo platí — přesně v tempu!' };
+  if (diff < 0) return { hours, target, diff, state: 'behind', text: `🐢 Zaostáváš o ${dc} piva — pij!` };
+  return { hours, target, diff, state: 'ahead', text: `🚀 Předbíháš o ${dc} piva — trochu zpomal.` };
+}
+
+// ---------- Settings (weight, sex, beer) ----------
+const SKEY = 'beerCounter.settings';
+let settings = { kg: 80, sex: 'm', deg: 12, set: false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) {}
+const ABV = { 10: 0.04, 11: 0.045, 12: 0.05, 14: 0.06 };
+const gramsPerBeer = () => 500 * (ABV[settings.deg] || 0.05) * 0.789;   // grams of alcohol in 0,5 l
+
+// ---------- Blood alcohol estimate (Widmark) ----------
+// Each beer's alcohol enters evenly while it is being drunk; the beer in hand counts as a whole
+// beer finished at your average pace. Elimination: 0,15 ‰/h typical, 0,10 ‰/h slow (conservative).
+function bacModel(rate) {
+  const W = settings.kg, r = settings.sex === 'f' ? 0.55 : 0.68, g = gramsPerBeer();
+  const per = g / (W * r);                               // ‰ added by one beer
+  const realNow = Date.now(), b = sorted();
+  const avg = b.length ? b.reduce((a, x) => a + x.e - x.s, 0) / b.length : 20 * 60000;
+  const ivs = b.map(x => [x.s, x.e]);
+  if (state.cur != null && !isEnded()) ivs.push([state.cur, Math.max(realNow, state.cur + avg)]);
+  if (!ivs.length) return null;
+  const t0 = Math.min(...ivs.map(v => v[0])), step = 60000;
+  let bac = 0, peak = 0, peakT = t0, sober = null, nowBac = 0;
+  const pts = [], lastIntake = Math.max(...ivs.map(v => v[1]));
+  let i = 0;
+  for (let t = t0; t < t0 + 48 * 3600000; t += step, i++) {
+    for (const [a, e] of ivs) if (t >= a && t < e) bac += per * step / Math.max(step, e - a);
+    bac = Math.max(0, bac - rate * step / 3600000);
+    if (bac > peak) { peak = bac; peakT = t; }
+    if (t <= realNow) nowBac = bac;
+    if (i % 3 === 0) pts.push([t, bac]);                    // a point every 3 minutes is plenty
+    if (bac === 0 && t > lastIntake) { pts.push([t, 0]); sober = t; break; }
+  }
+  // make sure the curve passes exactly through "now"
+  pts.push([realNow, nowBac]); pts.sort((a, c) => a[0] - c[0]);
+  return { pts, peak, peakT, sober, nowBac, t0 };
+}
+
+// ---------- Rendering ----------
+function render() {
+  $('startView').classList.toggle('hidden', state.active);
+  $('mainView').classList.toggle('hidden', !state.active);
+  if (!state.active) { $('sessionInfo').textContent = ''; return; }
+
+  const now = nowT();
+  const ended = isEnded();
+  const b = sorted();
+  const n = b.length;
+  const durs = b.map(x => x.e - x.s);
+  const avg = n ? durs.reduce((a, c) => a + c, 0) / n : null;
+  const start = sessionStart();
+  const drinking = state.cur != null;
+
+  $('endedCard').classList.toggle('hidden', !ended);
+  $('endedBtns').classList.toggle('hidden', !ended);
+  $('endRow').classList.toggle('hidden', ended);
+  if (ended) {
+    $('endedRange').textContent = `${clock(start)} – ${clock(state.end)}`;
+    $('endedTotal').textContent = fmt(state.end - start);
+  }
+
+  // Breaks: gaps between a beer's end and the next beer's start
+  const starts = b.map(x => x.s).concat(drinking ? [state.cur] : []).sort((x, y) => x - y);
+  const gaps = [];
+  b.forEach(x => { const nx = starts.find(s => s >= x.e); if (nx != null) gaps.push(nx - x.e); });
+
+  $('sessionInfo').textContent = !start ? '' : ended ? `${clock(start)} – ${clock(state.end)}` : 'od ' + clock(start);
+  $('count').textContent = n;
+  $('avg').textContent = fmt(avg);
+  const hours = start ? (now - start) / 3600000 : 0;
+  $('bph').textContent = hours > 0 ? dec(n / hours, 2) : '0,00';
+  $('total').textContent = start ? fmt(now - start) : '0:00';
+  $('avgBreak').textContent = gaps.length ? fmt(gaps.reduce((a, c) => a + c, 0) / gaps.length) : '—';
+  $('fastest').textContent = n ? fmt(Math.min(...durs)) : '—';
+  $('slowest').textContent = n ? fmt(Math.max(...durs)) : '—';
+
+  // Time with / without a beer in hand (includes waiting at the bar before the first one)
+  const sessionMs = start ? now - start : 0;
+  const withMs = durs.reduce((a, c) => a + c, 0) + (drinking ? now - state.cur : 0);
+  const withoutMs = Math.max(0, sessionMs - withMs);
+  const pct = v => sessionMs > 0 ? `(${Math.round(v / sessionMs * 100)}%)` : '';
+  $('withBeer').textContent = fmt(withMs);
+  $('noBeer').textContent = fmt(withoutMs);
+
+  $('drinkingBox').classList.toggle('hidden', !drinking);
+  $('idleBox').classList.toggle('hidden', drinking);
+  $('drinkBtns').classList.toggle('hidden', !drinking || ended);
+  $('idleBtns').classList.toggle('hidden', drinking || ended);
+  $('curCard').classList.toggle('idle', !drinking);
+  $('curCard').classList.toggle('hidden', ended);
+
+  // ----- Gauges -----
+  const MIN = 60000, roundUp = (v, step) => Math.ceil(v / step) * step;
+  const durMax = Math.max(30 * MIN, roundUp(Math.max(0, ...durs) * 1.05, 10 * MIN));
+  const brkMax = Math.max(30 * MIN, roundUp(Math.max(0, ...gaps) * 1.05, 10 * MIN));
+  const bphV = hours > 0 ? n / hours : 0, bphMax = Math.max(4, Math.ceil(bphV));
+  const sesMax = Math.max(4, Math.ceil(sessionMs / 3600000)) * 3600000;
+  setGauge('avg', avg, durMax, 'z ' + minLbl(durMax));
+  setGauge('fastest', n ? Math.min(...durs) : null, durMax, 'z ' + minLbl(durMax));
+  setGauge('slowest', n ? Math.max(...durs) : null, durMax, 'z ' + minLbl(durMax));
+  setGauge('avgBreak', gaps.length ? gaps.reduce((a, c) => a + c, 0) / gaps.length : null, brkMax, 'z ' + minLbl(brkMax));
+  setGauge('bph', bphV, bphMax, 'z ' + bphMax + '/h');
+  setGauge('total', sessionMs, sesMax, 'z ' + sesMax / 3600000 + ' h');
+  setGauge('withBeer', withMs, sessionMs, 'podíl ze sezení');
+  setGauge('noBeer', withoutMs, sessionMs, 'podíl ze sezení');
+
+  // Ring around the big counter: progress of the current beer vs. your average
+  const ring = $('ring'), RC = 2 * Math.PI * 82;
+  let frac = 0, cap = '';
+  if (drinking && avg) { frac = (now - state.cur) / avg; cap = `pivo #${n + 1}: ${Math.round(frac * 100)} % tvého průměru`; }
+  else if (drinking) cap = `pivo #${n + 1} se pije`;
+  else if (!ended) cap = n ? 'žádné pivo v ruce' : 'čekám na první pivo';
+  ring.setAttribute('stroke', frac > 1 ? '#e5533d' : '#f5a623');
+  ring.setAttribute('stroke-dasharray', `${Math.min(1, frac) * RC} ${RC}`);
+  $('ringCap').textContent = cap;
+
+  // ----- Pub rule gauge: hours × 2 + 1 = beers -----
+  {
+    const r = ruleCheck(n, sessionMs);
+    const RR = 56, RC = 2 * Math.PI * RR, ARC = 0.75 * RC;               // 270° gauge
+    const max = Math.max(r.target * 1.5, n * 1.1, 2);                     // target sits at 2/3 of the arc
+    const fv = Math.min(1, n / max), ft = Math.min(1, r.target / max);
+    const arc = $('ruleArc');
+    arc.setAttribute('transform', 'rotate(135 70 70)');
+    document.querySelector('#ruleCard .trk').setAttribute('transform', 'rotate(135 70 70)');
+    document.querySelector('#ruleCard .trk').setAttribute('stroke-dasharray', `${ARC} ${RC}`);
+    arc.setAttribute('stroke-dasharray', `${fv * ARC} ${RC}`);
+    arc.setAttribute('stroke', RULE_COL[r.state]);
+    // target tick across the ring
+    const ang = (135 + ft * 270) * Math.PI / 180, ci = 70, r0 = RR - 11, r1 = RR + 11;
+    const tk = $('ruleTick');
+    tk.setAttribute('x1', ci + r0 * Math.cos(ang)); tk.setAttribute('y1', ci + r0 * Math.sin(ang));
+    tk.setAttribute('x2', ci + r1 * Math.cos(ang)); tk.setAttribute('y2', ci + r1 * Math.sin(ang));
+    $('ruleNum').textContent = n;
+    $('ruleOf').textContent = `z ${dec(r.target)}`;
+    $('ruleEq').textContent = `${hm(sessionMs)} × 2 + 1 = ${dec(r.target)} piva`;
+    // Next beer "due": the moment the target passes n + 0.5 (status would turn "behind"),
+    // i.e. hours × 2 + 1 = n + 0.5  →  hours = (n − 0.5) / 2.
+    const due = start != null ? start + Math.max(0, (n - 0.5) / 2) * 3600000 : null;
+    $('ruleNext').textContent = ended ? `Měl jsi ${n} ${piv(n)}.`
+      : due == null ? '' : due > now ? `Pivo #${n + 1} dopij do ${clock(due)}, ať držíš pravidlo.`
+      : `Pivo #${n + 1} mělo být dopité v ${clock(due)}.`;
+    const st = $('ruleStatus');
+    // After the session ends, show a final verdict instead of live advice
+    const dd = +Math.abs(r.diff).toFixed(1), d1 = dec(dd);
+    st.textContent = !ended ? r.text
+      : r.state === 'match' ? '🏁 Výsledek: pravidlo platilo ✅'
+      : r.state === 'behind' ? `🏁 Výsledek: chybělo ${d1} piva do pravidla`
+      : `🏁 Výsledek: o ${d1} piva víc, než říká pravidlo`;
+    st.style.color = RULE_COL[r.state];
+  }
+
+  // ----- Toilet counter -----
+  const pees = (state.pees || []).slice().sort((a, c) => a - c), np = pees.length;
+  $('peeCount').textContent = np;
+  $('peeBtn').classList.toggle('hidden', ended);
+  $('peeUndoBtn').disabled = np === 0;
+  $('peeLast').textContent = np ? `naposledy před ${fmt(now - pees[np - 1])}` : '';
+  const ps = [];
+  if (np) {
+    const beersBefore = b.filter(x => x.e <= pees[0]).length;
+    ps.push(beersBefore ? `rozčůráno po pivu #${beersBefore}` : 'rozčůráno ještě před prvním pivem');
+    if (np > 1) ps.push(`průměrně každých ${fmt((pees[np - 1] - pees[0]) / (np - 1))}`);
+    if (n) ps.push(`${dec(n / np)} piva na návštěvu`);
+  } else ps.push('Zatím žádná návštěva — ještě nerozčůráno 🦭');
+  $('peeStats').textContent = ps.join(' · ');
+
+  if (drinking) {
+    const el = now - state.cur;
+    $('curNo').textContent = n + 1;
+    $('curSince').textContent = clock(state.cur);
+    $('curElapsed').textContent = fmt(el);
+    const bar = $('bar');
+    if (avg) {
+      const left = avg - el;
+      $('eta').textContent = left >= 0 ? fmt(left) : '+' + fmt(-left);
+      $('etaLbl').textContent = left >= 0 ? 'odhad do dopití' : 'pomaleji než průměr';
+      bar.classList.toggle('over', left < 0);
+      bar.firstElementChild.style.width = Math.min(100, el / avg * 100) + '%';
+    } else {
+      $('eta').textContent = '—';
+      $('etaLbl').textContent = 'nejdřív dopij jedno pivo';
+      bar.classList.remove('over');
+      bar.firstElementChild.style.width = '0%';
+    }
+  } else {
+    const lastEnd = n ? Math.max(...b.map(x => x.e)) : null;
+    if (lastEnd) {
+      $('idleTitle').textContent = 'Žádné pivo v ruce 🫗';
+      $('lastDone').textContent = 'poslední dopito ' + clock(lastEnd);
+      $('breakLbl').textContent = 'pauza zatím';
+      $('breakTime').textContent = fmt(now - lastEnd);
+    } else {
+      $('idleTitle').textContent = 'Čekám na první pivo ⏳';
+      $('lastDone').textContent = start ? 'příchod ' + clock(start) : '';
+      $('breakLbl').textContent = 'čekám zatím';
+      $('breakTime').textContent = start ? fmt(now - start) : '—';
+    }
+  }
+
+  $('undoBtn').disabled = n === 0;
+}
+
+function renderList() {
+  const ul = $('list');
+  const b = sorted();
+  const start = sessionStart(), now = nowT(), ended = isEnded(), drinking = state.cur != null;
+  if (!state.active || start == null) { ul.innerHTML = ''; return; }
+  const rows = [];
+  const gapRow = (from, to, label, open) => {
+    if (to - from < 1000) return;
+    rows.push(`<li class="brk">${label} ${fmt(to - from)}${open ? ' zatím' : ''} · ${clock(from)} → ${open ? 'teď' : clock(to)}</li>`);
+  };
+  // Wait before the first beer
+  const firstS = b.length ? b[0].s : (drinking ? state.cur : null);
+  if (firstS != null) gapRow(start, firstS, 'čekání na první pivo', false);
+  else gapRow(start, now, 'čekání na první pivo', !ended);
+  b.forEach((x, i) => {
+    if (i > 0) gapRow(b[i - 1].e, x.s, 'pauza', false);
+    rows.push(`
+      <li>
+        <span class="n">#${i + 1}</span>
+        <span class="t">${fmt(x.e - x.s)}<small>${clock(x.s)} → ${clock(x.e)}</small></span>
+        <button class="edit" data-edit="${i}">Upravit</button>
+        <button data-del="${i}">Smazat</button>
+      </li>`);
+  });
+  const lastE = b.length ? b[b.length - 1].e : null;
+  if (drinking) {
+    // Break before the current beer, then the beer in hand
+    if (lastE != null) gapRow(lastE, state.cur, 'pauza', false);
+    rows.push(`<li><span class="n">#${b.length + 1}</span>
+      <span class="t">${fmt(now - state.cur)} zatím<small>${clock(state.cur)} → teď · piju</small></span></li>`);
+  } else if (lastE != null) {
+    // Current break (or the last one before the session ended)
+    gapRow(lastE, now, ended ? 'pauza do konce' : 'pauza', !ended);
+  }
+  if (!rows.length) { ul.innerHTML = '<div class="empty">Zatím žádné pivo. Na zdraví! 🍻</div>'; return; }
+  ul.innerHTML = rows.reverse().join('');   // newest first
+}
+
+function refresh() { save(); render(); renderList(); renderCharts(); }
+
+// ---------- Charts (plain SVG, no internet needed) ----------
+const C_BEER = '#f5a623', C_NONE = '#857049', C_GRID = '#3d2c12', C_SURF = '#2a1e0c';
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const minLbl = ms => { const m = ms / 60000; return m >= 60 ? dec(m / 60, m % 60 ? 1 : 0) + ' h' : Math.round(m) + ' min'; };
+
+// Nice clock-time ticks between t0 and t1 (~4 ticks)
+function timeTicks(t0, t1) {
+  const span = (t1 - t0) / 60000;
+  const steps = [5, 10, 15, 30, 60, 120, 180, 240];
+  const step = (steps.find(s => span / s <= 4) || 360) * 60000;
+  // align ticks to the local clock (e.g. 20:00, 20:30)
+  const off = new Date(t0).getTimezoneOffset() * 60000;
+  let t = Math.ceil((t0 - off) / step) * step + off;
+  const out = [];
+  for (; t <= t1; t += step) out.push(t);
+  return out;
+}
+
+// Rounded-top bar anchored to baseline (4px radius on the data end only)
+function barPath(x, y, w, base) {
+  const r = Math.min(4, w / 2, (base - y));
+  if (base - y < 1) return '';
+  return `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${base}Z`;
+}
+
+function chartWidth(el) { return Math.max(280, Math.round(el.clientWidth || 340)); }
+
+function renderCharts() {
+  if (!state.active) return;
+  const now = nowT(), start = sessionStart(), ended = isEnded();
+  if (start == null) return;
+  const b = sorted(), n = b.length, drinking = state.cur != null;
+  const intervals = b.map((x, i) => ({ s: x.s, e: x.e, no: i + 1, done: true }));
+  if (drinking) intervals.push({ s: state.cur, e: now, no: n + 1, done: false });
+  const t1 = Math.max(now, start + 60000);
+
+  // --- 1. Timeline ---
+  {
+    const el = $('chTimeline'), W = chartWidth(el), H = 64, pl = 4, pr = 4, top = 14, bh = 26;
+    const x = t => pl + (t - start) / (t1 - start) * (W - pl - pr);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh sezení">`;
+    // Gaps (no beer) — draw each gap as its own block so it can show a tooltip
+    const segs = [];
+    let cursor = start;
+    intervals.forEach(iv => { if (iv.s > cursor) segs.push({ s: cursor, e: iv.s, gap: true }); segs.push(iv); cursor = Math.max(cursor, iv.e); });
+    if (cursor < t1 && !drinking) segs.push({ s: cursor, e: t1, gap: true, open: !ended });
+    segs.forEach(g => {
+      const x0 = x(g.s), x1 = x(g.e), w = Math.max(2, x1 - x0 - 2);
+      const tip = g.gap
+        ? `${g.s === start && !b.some(v => v.e <= g.s) ? 'Čekání na první pivo' : 'Bez piva'} · ${fmt(g.e - g.s)}${g.open ? ' (zatím)' : ''}`
+        : `Pivo #${g.no} · ${fmt(g.e - g.s)}${g.done ? '' : ' (právě piju)'}`;
+      s += `<rect x="${x0 + 1}" y="${top}" width="${w}" height="${bh}" rx="4" fill="${g.gap ? C_NONE : C_BEER}"
+              ${!g.gap && !g.done ? 'fill-opacity=".6"' : ''} data-tip="${esc(tip + ' · ' + clock(g.s) + '–' + ((g.gap ? g.open : !g.done) ? 'teď' : clock(g.e)))}"/>`;
+      if (!g.gap && w >= 16) s += `<text x="${x0 + 1 + w / 2}" y="${top + bh / 2 + 4}" text-anchor="middle" style="fill:#2a1800;font-weight:700;pointer-events:none">${g.no}</text>`;
+    });
+    timeTicks(start, t1).forEach(t => {
+      const tx = x(t); if (tx < 14 || tx > W - 14) return;
+      s += `<line x1="${tx}" x2="${tx}" y1="${top + bh + 2}" y2="${top + bh + 6}" stroke="${C_GRID}"/>
+            <text x="${tx}" y="${H - 6}" text-anchor="middle">${toHM(t)}</text>`;
+    });
+    // Toilet visits: small dots on the top edge of the bar
+    (state.pees || []).filter(p => p >= start && p <= t1).forEach((p, i, arr) => {
+      s += `<circle cx="${x(p)}" cy="${top - 1}" r="5" fill="#7cc4e8" stroke="${C_SURF}" stroke-width="2"
+              data-tip="${esc('Záchod · ' + clock(p))}"/>`;
+    });
+    s += `<text x="${pl}" y="10">${toHM(start)}</text><text x="${W - pr}" y="10" text-anchor="end">${ended ? 'konec ' + toHM(state.end) : 'teď'}</text></svg>`;
+    el.innerHTML = s;
+  }
+
+  // --- Sober estimate ---
+  renderSober();
+
+  // --- 2. Time per beer ---
+  {
+    const el = $('chDur'), W = chartWidth(el), H = 170, pl = 46, pr = 6, pt = 14, pb = 22;
+    if (!intervals.length) { el.innerHTML = '<div class="empty">Zatím žádné pivo.</div>'; }
+    else {
+      const durs = intervals.map(iv => iv.e - iv.s);
+      const done = durs.slice(0, n);
+      const avg = n ? done.reduce((a, c) => a + c, 0) / n : null;
+      const max = Math.max(...durs, avg || 0, 60000) * 1.12;
+      const base = H - pb, ph = base - pt;
+      const y = v => base - v / max * ph;
+      const slot = (W - pl - pr) / intervals.length, bw = Math.max(4, Math.min(32, slot - 2));
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minuty na pivo">`;
+      // gridlines
+      const stepMin = [1, 2, 5, 10, 15, 20, 30, 60].find(m => max / 60000 / m <= 4) || 120;
+      for (let v = stepMin * 60000; v < max; v += stepMin * 60000)
+        s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${C_GRID}"/><text x="${pl - 5}" y="${y(v) + 4}" text-anchor="end">${minLbl(v)}</text>`;
+      s += `<line x1="${pl}" x2="${W - pr}" y1="${base}" y2="${base}" stroke="${C_NONE}"/>`;
+      const every = Math.ceil(intervals.length / Math.floor((W - pl - pr) / 22));
+      intervals.forEach((iv, i) => {
+        const cx = pl + slot * i + slot / 2, d = durs[i];
+        const tip = `Pivo #${iv.no} · ${fmt(d)}${iv.done ? '' : ' zatím'} · ${clock(iv.s)}–${iv.done ? clock(iv.e) : 'teď'}`;
+        s += `<path d="${barPath(cx - bw / 2, y(d), bw, base)}" fill="${C_BEER}" ${iv.done ? '' : 'fill-opacity=".6"'}/>`;
+        s += `<rect x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ph}" fill="transparent" data-tip="${esc(tip)}"/>`;
+        if (i % every === 0 || i === intervals.length - 1) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${iv.done ? '#' + iv.no : 'teď'}</text>`;
+      });
+      if (avg) {
+        s += `<line x1="${pl}" x2="${W - pr}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--foam)" stroke-width="1.5" stroke-dasharray="5 4" style="pointer-events:none"/>`;
+        s += `<text x="${W - pr}" y="${y(avg) - 5}" text-anchor="end" style="fill:var(--foam);pointer-events:none">průměr ${fmt(avg)}</text>`;
+      }
+      el.innerHTML = s + '</svg>';
+    }
+  }
+
+}
+
+// "Kdy vystřízlivím" chart: estimated ‰ over time, past solid, future dashed
+// Clock time plus the weekday when it isn't today (e.g. "01:55 (ne)")
+const clockD = t => clock(t) + (new Date(t).toDateString() !== new Date().toDateString()
+  ? ' (' + new Date(t).toLocaleDateString('cs-CZ', { weekday: 'short' }) + ')' : '');
+function renderSober() {
+  const el = $('chSober'), cap = $('soberCap');
+  const slow = bacModel(0.10), fast = bacModel(0.15);
+  if (!slow) { el.innerHTML = '<div class="empty">Zatím žádné pivo — jsi střízlivý jak sklo. 🧊</div>';
+    cap.textContent = settings.set ? '' : `Počítám s ${settings.kg} kg, ${settings.sex === 'f' ? 'žena' : 'muž'} — uprav v nastavení.`; return; }
+  const realNow = Date.now();
+  const left = slow.sober ? slow.sober - realNow : null;
+  const who = `${settings.kg} kg, ${settings.sex === 'f' ? 'žena' : 'muž'}, ${settings.deg}°`;
+  cap.textContent = slow.nowBac <= 0 && slow.sober && slow.sober <= realNow
+    ? `Podle odhadu už máš 0 ‰ (od ${clock(slow.sober)}). (${who})`
+    : `Teď cca ${dec(slow.nowBac, 2)} ‰ · vrchol ${dec(slow.peak, 2)} ‰ v ${clock(slow.peakT)} · ` +
+      `střízlivý nejdřív ${fast.sober ? clockD(fast.sober) : '—'}, spíš až ${slow.sober ? clockD(slow.sober) : '—'}` +
+      (left > 0 ? ` (za ${hm(left)})` : '') + `. (${who})`;
+
+  const W = chartWidth(el), H = 180, pl = 40, pr = 10, pt = 16, pb = 24;
+  const t0 = slow.t0, t1 = Math.max(slow.sober || realNow, realNow, t0 + 3600000);
+  const ymax = Math.max(0.5, Math.ceil(slow.peak * 1.15 * 10) / 10);
+  const x = t => pl + (t - t0) / (t1 - t0) * (W - pl - pr), y = v => H - pb - v / ymax * (H - pt - pb);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Odhad promile v čase">`;
+  const ystep = ymax <= 1 ? 0.2 : ymax <= 2 ? 0.5 : 1;
+  for (let v = ystep; v < ymax + 1e-9; v += ystep)
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="${C_GRID}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${dec(v, 1)} ‰</text>`;
+  s += `<line x1="${pl}" x2="${W - pr}" y1="${y(0)}" y2="${y(0)}" stroke="${C_NONE}"/>`;
+  timeTicks(t0, t1).forEach(t => { const tx = x(t); if (tx > pl + 14 && tx < W - 18) s += `<text x="${tx}" y="${H - 6}" text-anchor="middle">${toHM(t)}</text>`; });
+  // fast-elimination line (faint) and the conservative line (main)
+  const path = pts => pts.map(([t, v], i) => (i ? 'L' : 'M') + x(Math.min(t, t1)).toFixed(1) + ',' + y(v).toFixed(1)).join('');
+  s += `<path d="${path(fast.pts)}" fill="none" stroke="${C_BEER}" stroke-width="1.5" opacity=".35"/>`;
+  const past = slow.pts.filter(p => p[0] <= realNow), fut = slow.pts.filter(p => p[0] >= realNow);
+  if (past.length > 1) s += `<path d="${path(past)}" fill="none" stroke="${C_BEER}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (fut.length > 1) s += `<path d="${path(fut)}" fill="none" stroke="${C_BEER}" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  // now marker
+  const nx = x(Math.min(realNow, t1));
+  s += `<line x1="${nx}" x2="${nx}" y1="${pt}" y2="${H - pb}" stroke="var(--foam)" stroke-width="1" opacity=".6"/>`;
+  s += `<circle cx="${nx}" cy="${y(slow.nowBac)}" r="5" fill="${C_BEER}" stroke="${C_SURF}" stroke-width="2"/>`;
+  s += `<text x="${Math.min(nx + 6, W - 70)}" y="${pt + 2}" style="fill:var(--foam)">teď ${dec(slow.nowBac, 2)} ‰</text>`;
+  // sober point
+  if (slow.sober && slow.sober > realNow) {
+    const sx = x(slow.sober);
+    s += `<circle cx="${sx}" cy="${y(0)}" r="5" fill="#6cc070" stroke="${C_SURF}" stroke-width="2"/>`;
+    s += `<text x="${sx - 4}" y="${y(0) - 9}" text-anchor="end" style="fill:#6cc070;font-weight:700">0 ‰ ~${clockD(slow.sober)}</text>`;
+  }
+  el.innerHTML = s + '</svg>';
+}
+
+// Shared tooltip for [data-tip] marks
+let tipTimer;
+function showTip(text, cx, cy) {
+  const t = $('tip');
+  t.textContent = text;
+  t.classList.remove('hidden');
+  const w = t.offsetWidth;
+  t.style.left = Math.min(window.innerWidth - w / 2 - 6, Math.max(w / 2 + 6, cx)) + 'px';
+  t.style.top = Math.max(t.offsetHeight + 6, cy) + 'px';
+  hideTipSoon(2500);
+}
+function hideTipSoon(ms = 1200) { clearTimeout(tipTimer); tipTimer = setTimeout(() => $('tip').classList.add('hidden'), ms); }
+function tipFromEvent(ev) {
+  const m = ev.target.closest && ev.target.closest('[data-tip]');
+  if (!m) return;
+  const r = m.getBoundingClientRect();
+  showTip(m.getAttribute('data-tip'), r.left + r.width / 2, r.top - 6);
+}
+['chTimeline', 'chDur'].forEach(id => {
+  $(id).addEventListener('pointerdown', tipFromEvent);
+  $(id).addEventListener('pointermove', tipFromEvent);
+});
+let lastW = 0;
+window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; renderCharts(); } });
+
+// ---------- Validation ----------
+// Returns an error message or null. `ignore` = index (in sorted list) of the beer being edited.
+function checkBeer(s, e, ignore = -1) {
+  if (e <= s) return 'Konec musí být po začátku.';
+  if (e > Date.now() + 60000) return 'Konec je v budoucnosti.';
+  if (state.start != null && s < state.start) return beforeArrival();
+  if (isEnded() && e > state.end) return `To je po konci sezení (${clock(state.end)}). Nejdřív použij „Upravit konec“.`;
+  const b = sorted();
+  for (let i = 0; i < b.length; i++) {
+    if (i === ignore) continue;
+    if (s < b[i].e && e > b[i].s) return `Překrývá se s pivem #${i + 1} (${clock(b[i].s)}–${clock(b[i].e)}).`;
+  }
+  if (state.cur != null && e > state.cur) return `Překrývá se s pivem, které právě piješ (od ${clock(state.cur)}).`;
+  return null;
+}
+function checkCurStart(t) {
+  if (t > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
+  if (state.start != null && t < state.start) return beforeArrival();
+  const b = sorted();
+  const clash = b.findIndex(x => t < x.e);
+  if (clash >= 0) return `Musí být po dopití piva #${clash + 1} (${clock(b[clash].e)}).`;
+  return null;
+}
+const beforeArrival = () => `To je před tvým příchodem (${clock(state.start)}). Nejdřív použij „Upravit čas příchodu“.`;
+
+// ---------- Toast with undo ----------
+let toastTimer, undoSnap;
+function toast(msg, snap) {
+  $('toastMsg').textContent = msg;
+  undoSnap = snap;
+  $('toastUndo').classList.toggle('hidden', !snap);
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
+}
+$('toastUndo').onclick = () => {
+  if (undoSnap) { state = undoSnap; undoSnap = null; refresh(); }
+  $('toast').classList.remove('show');
+};
+// Run a change with an undo snapshot taken first
+function act(msg, fn) {
+  const snap = snapshot();
+  fn();
+  refresh();
+  toast(msg, snap);
+}
+
+// ---------- Tap-twice confirmation (browser confirm() is blocked in many mobile viewers) ----------
+function tapTwice(btn, armedLabel, action) {
+  if (btn.dataset.armed) {
+    clearTimeout(btn._t);
+    delete btn.dataset.armed;
+    btn.textContent = btn._label;
+    btn.classList.remove('armed');
+    action();
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn._label = btn.textContent;
+  btn.textContent = armedLabel;
+  btn.classList.add('armed');
+  btn._t = setTimeout(() => {
+    delete btn.dataset.armed;
+    btn.textContent = btn._label;
+    btn.classList.remove('armed');
+  }, 3000);
+}
+
+// ---------- Time editor sheet ----------
+// fields: [{ id, label, value }]; onSave(values{id:ms}) -> error string | undefined
+let modalSave, modalFields;
+function openTimeModal({ title, text, fields, onSave, extra = '' }) {
+  $('mTitle').textContent = title;
+  $('mText').textContent = text || '';
+  $('mErr').textContent = '';
+  modalFields = fields;
+  $('mFields').innerHTML = extra + fields.map(f => `
+    <div class="field">
+      <label for="f_${f.id}">${f.label}</label>
+      <div class="in">
+        <input type="time" id="f_${f.id}" value="${toHM(f.value)}">
+        <button class="q" data-f="${f.id}" data-m="-5">−5</button>
+        <button class="q" data-f="${f.id}" data-m="0">Teď</button>
+      </div>
+      <div class="dayhint" id="fd_${f.id}"></div>
+    </div>`).join('');
+  // extra (e.g. checkboxes) goes below the time fields
+  if (extra) { const box = $('mFields'); box.appendChild(box.firstElementChild); }
+  modalSave = onSave;
+  updateDayHints();
+  $('modal').classList.remove('hidden');
+}
+// Resolve all fields of the sheet to timestamps (end first, start relative to it)
+function resolveModalTimes() {
+  const vals = {};
+  let ref = Date.now();
+  for (const f of [...modalFields].reverse()) {
+    const v = $('f_' + f.id).value;
+    let t = fromHM(v, ref);
+    if (t == null) return null;
+    // The time box has minute precision: "this minute" means exactly now
+    if (Math.abs(Date.now() - t) < 60000 && v === toHM(Date.now())) t = Date.now();
+    vals[f.id] = t; ref = t;
+  }
+  return vals;
+}
+function dayName(t) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  const diff = Math.round((d - d0) / 86400000);
+  const wd = new Date(t).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  return diff === 0 ? `Dnes (${wd})` : diff === -1 ? `Včera (${wd})` : diff === 1 ? `Zítra (${wd}) — v budoucnosti` : wd;
+}
+function updateDayHints() {
+  const vals = resolveModalTimes() || {};
+  modalFields.forEach(f => {
+    const el = $('fd_' + f.id); if (!el) return;
+    const t = vals[f.id];
+    el.textContent = t == null ? '' : dayName(t) + (t > Date.now() + 60000 ? ' · později než teď' : '');
+    el.classList.toggle('warn', t != null && (t > Date.now() + 60000 || new Date(t).toDateString() !== new Date().toDateString()));
+  });
+}
+$('mFields').addEventListener('input', updateDayHints);
+$('mFields').addEventListener('change', updateDayHints);
+function closeModal() { $('modal').classList.add('hidden'); modalSave = null; }
+$('mCancel').onclick = closeModal;
+$('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+$('mFields').onclick = e => {
+  const q = e.target.closest('button[data-f]'); if (!q) return;
+  const inp = $('f_' + q.dataset.f), m = Number(q.dataset.m);
+  inp.value = toHM(m === 0 ? Date.now() : (fromHM(inp.value) || Date.now()) + m * 60000);
+  updateDayHints();
+};
+$('mOk').onclick = () => {
+  // Parse fields in reverse so a start time is resolved relative to its finish time (handles midnight)
+  const vals = resolveModalTimes();
+  if (!vals) { $('mErr').textContent = 'Vyplň prosím všechny časy.'; return; }
+  const err = modalSave(vals);
+  if (err) { $('mErr').textContent = err; return; }
+  closeModal();
+};
+
+// ---------- Actions ----------
+$('startBtn').onclick = () => {
+  const t = fromHM($('startTime').value) || Date.now();
+  state = { active: true, start: t, cur: t, beers: [] };
+  refresh();
+};
+$('arriveBtn').onclick = () => {
+  const t = fromHM($('startTime').value) || Date.now();
+  state = { active: true, start: t, cur: null, beers: [] };
+  refresh();
+};
+$('editArriveBtn').onclick = () => openTimeModal({
+  title: 'Čas příchodu', text: 'Kdy jsi dorazil (začátek sezení)?',
+  fields: [{ id: 'a', label: 'Příchod', value: sessionStart() || Date.now() }],
+  onSave: v => {
+    if (v.a > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
+    const f = firstBeerStart();
+    if (f != null && v.a > f) return `Musí být před začátkem prvního piva (${clock(f)}).`;
+    act(`Příchod nastaven na ${clock(v.a)}`, () => { state.start = v.a; });
+  }
+});
+
+function finishCurrent() {
+  state.beers.push({ s: state.cur, e: Math.max(Date.now(), state.cur + 1000) });
+  state.cur = null;
+}
+function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+$('nextBtn').onclick = () => {
+  vibrate(40);
+  act(`Pivo #${state.beers.length + 1} dopito, další začalo`, () => { finishCurrent(); state.cur = Date.now(); });
+};
+$('finishBtn').onclick = () => {
+  vibrate(40);
+  act(`Pivo #${state.beers.length + 1} dopito — pauza`, finishCurrent);
+};
+$('newBtn').onclick = () => {
+  vibrate(20);
+  act('Nové pivo začalo', () => { state.cur = Date.now(); });
+};
+$('newPastBtn').onclick = () => openTimeModal({
+  title: 'Nové pivo', text: 'Kdy jsi ho dostal?',
+  fields: [{ id: 's', label: 'Začátek', value: Date.now() }],
+  onSave: v => {
+    const err = checkCurStart(v.s); if (err) return err;
+    act(`Pivo začalo v ${clock(v.s)}`, () => { state.cur = v.s; });
+  }
+});
+$('editCurBtn').onclick = () => openTimeModal({
+  title: 'Aktuální pivo', text: 'Kdy jsi tohle pivo začal?',
+  fields: [{ id: 's', label: 'Začátek', value: state.cur }],
+  onSave: v => {
+    const err = checkCurStart(v.s); if (err) return err;
+    act(`Začátek změněn na ${clock(v.s)}`, () => { state.cur = v.s; });
+  }
+});
+$('cancelCurBtn').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => {
+  act('Aktuální pivo zrušeno', () => { state.cur = null; });
+});
+
+$('pastBtn').onclick = () => {
+  const b = sorted();
+  const lastEnd = b.length ? b[b.length - 1].e : null;
+  const defEnd = state.cur != null ? state.cur : nowT();
+  const defStart = lastEnd && defEnd - lastEnd >= 60000 ? lastEnd : defEnd - 20 * 60000;
+  openTimeModal({
+    title: 'Přidat dřívější pivo', text: 'Pivo, které už jsi dopil, ale nezapsal.',
+    fields: [{ id: 's', label: 'Začátek', value: defStart }, { id: 'e', label: 'Dopito', value: defEnd }],
+    onSave: v => {
+      const err = checkBeer(v.s, v.e); if (err) return err;
+      act(`Pivo přidáno (${clock(v.s)}–${clock(v.e)})`, () => { state.beers.push({ s: v.s, e: v.e }); });
+    }
+  });
+};
+
+$('undoBtn').onclick = () => {
+  const b = sorted(); if (!b.length) return;
+  const last = b[b.length - 1];
+  act(`Pivo #${b.length} smazáno`, () => { state.beers = state.beers.filter(x => x !== last); });
+};
+
+$('list').onclick = e => {
+  const ed = e.target.closest('button[data-edit]');
+  if (ed) {
+    const i = Number(ed.dataset.edit), x = sorted()[i];
+    return openTimeModal({
+      title: `Upravit pivo #${i + 1}`, text: 'Oprav, kdy jsi pivo začal a dopil.',
+      fields: [{ id: 's', label: 'Začátek', value: x.s }, { id: 'e', label: 'Dopito', value: x.e }],
+      onSave: v => {
+        const err = checkBeer(v.s, v.e, i); if (err) return err;
+        act(`Pivo #${i + 1} upraveno`, () => {
+          const t = state.beers.find(y => y.s === x.s && y.e === x.e);
+          t.s = v.s; t.e = v.e;
+        });
+      }
+    });
+  }
+  const del = e.target.closest('button[data-del]');
+  if (del) {
+    const i = Number(del.dataset.del), x = sorted()[i];
+    tapTwice(del, 'Jistě?', () => act(`Pivo #${i + 1} smazáno`, () => {
+      state.beers = state.beers.filter(y => !(y.s === x.s && y.e === x.e));
+    }));
+  }
+};
+
+// ---------- Toilet counter ----------
+function checkPee(t) {
+  const s = sessionStart();
+  if (t > nowT() + 60000) return isEnded() ? `To je po konci sezení (${clock(state.end)}).` : 'Ten čas je v budoucnosti.';
+  if (s != null && t < s) return `To je před začátkem sezení (${clock(s)}).`;
+  return null;
+}
+$('peeBtn').onclick = () => {
+  vibrate(30);
+  act(`Návštěva záchodu #${(state.pees || []).length + 1} zapsána 💧`, () => { (state.pees = state.pees || []).push(Date.now()); });
+};
+$('peePastBtn').onclick = () => openTimeModal({
+  title: 'Přidat návštěvu záchodu', text: 'Kdy jsi byl?',
+  fields: [{ id: 'p', label: 'Čas', value: isEnded() ? state.end : Date.now() }],
+  onSave: v => {
+    const err = checkPee(v.p); if (err) return err;
+    act(`Návštěva záchodu přidána v ${clock(v.p)}`, () => { (state.pees = state.pees || []).push(v.p); });
+  }
+});
+$('peeUndoBtn').onclick = () => {
+  const p = (state.pees || []).slice().sort((a, c) => a - c);
+  if (!p.length) return;
+  const last = p[p.length - 1];
+  act('Poslední návštěva záchodu smazána', () => { state.pees = state.pees.filter(x => x !== last); });
+};
+
+// ---------- Share with wife ----------
+function sessionStats() {
+  const now = nowT(), start = sessionStart(), b = sorted(), n = b.length, drinking = state.cur != null;
+  const durs = b.map(x => x.e - x.s);
+  const sessionMs = start != null ? now - start : 0;
+  const withMs = durs.reduce((a, c) => a + c, 0) + (drinking ? now - state.cur : 0);
+  return {
+    now, start, n, drinking, ended: isEnded(), sessionMs, withMs,
+    withoutMs: Math.max(0, sessionMs - withMs),
+    avg: n ? durs.reduce((a, c) => a + c, 0) / n : null,
+    fastest: n ? Math.min(...durs) : null, slowest: n ? Math.max(...durs) : null,
+    bph: sessionMs > 0 ? n / (sessionMs / 3600000) : 0,
+    pees: (state.pees || []).length,
+    curEl: drinking ? now - state.cur : null,
+    ...extraStats(b, start, now, drinking),
+  };
+}
+// Breaks, waiting time and toilet details
+function extraStats(b, start, now, drinking) {
+  const gaps = [];
+  for (let i = 1; i < b.length; i++) gaps.push(b[i].s - b[i - 1].e);
+  if (drinking && b.length) gaps.push(state.cur - b[b.length - 1].e);
+  const firstS = b.length ? b[0].s : (drinking ? state.cur : null);
+  const pees = (state.pees || []).slice().sort((a, c) => a - c);
+  const sealAfter = pees.length ? b.filter(x => x.e <= pees[0]).length : null;
+  return {
+    avgBreak: gaps.length ? gaps.reduce((a, c) => a + c, 0) / gaps.length : null,
+    longestBreak: gaps.length ? Math.max(...gaps) : null,
+    waitFirst: start == null ? null : (firstS != null ? firstS - start : now - start),
+    gotFirst: firstS != null,
+    sealAfter,
+    peeEvery: pees.length > 1 ? (pees[pees.length - 1] - pees[0]) / (pees.length - 1) : null,
+  };
+}
+function shareSummary() {
+  const s = sessionStats();
+  const day = new Date(s.start || Date.now()).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const L = [`🍺 Pivní zpráva — ${day}`];
+  L.push(s.ended ? `🕒 ${clock(s.start)} – ${clock(state.end)} (${fmt(s.sessionMs)})`
+                 : `🕒 Od ${clock(s.start)} (${fmt(s.sessionMs)}) — pořád v hospodě`);
+  L.push(`🍺 Vypito: ${s.n} ${piv(s.n)}${s.drinking ? ' (+1 v ruce)' : ''}`);
+  if (s.n) {
+    L.push(`⏱ Průměr na pivo: ${fmt(s.avg)}`);
+    L.push(`🐇 Nejrychlejší: ${fmt(s.fastest)} · 🐢 Nejpomalejší: ${fmt(s.slowest)}`);
+  }
+  L.push(`📈 Tempo: ${dec(s.bph)} piva/hod`);
+  if (s.sessionMs > 0) L.push(`🫗 Čas bez piva: ${fmt(s.withoutMs)} (${Math.round(s.withoutMs / s.sessionMs * 100)} %)`);
+  L.push(`🚽 Návštěvy záchodu: ${s.pees}`);
+  {
+    const r = ruleCheck(s.n, s.sessionMs);
+    L.push(`📐 Hospodské pravidlo (${hm(s.sessionMs)} × 2 + 1 = ${dec(r.target)} piva, vypito ${s.n}): ` +
+           (r.state === 'match' ? 'platí ✅' : r.state === 'behind' ? `zaostávám o ${dec(Math.abs(r.diff))} 🐢` : `předbíhám o ${dec(r.diff)} 🚀`));
+  }
+  if (!s.ended && s.drinking && s.avg) {
+    const left = s.avg - s.curEl;
+    L.push(left > 0 ? `⏳ Aktuální pivo dopiju za ~${Math.ceil(left / 60000)} min` : `⏳ Aktuální pivo: trvá déle než obvykle`);
+  }
+  if (s.ended) L.push('🏁 Už jdu domů ❤️');
+  return L.join('\n');
+}
+
+function shareMsg(t) { $('shMsg').textContent = t; }
+document.querySelectorAll('.share-open').forEach(btn => btn.onclick = () => {
+  $('shareText').value = shareSummary();
+  updateWa();
+  prepareReportImage();
+  $('shNative').classList.toggle('hidden', !navigator.share);
+  shareMsg('');
+  $('shareModal').classList.remove('hidden');
+});
+$('shClose').onclick = () => $('shareModal').classList.add('hidden');
+$('shareModal').onclick = e => { if (e.target.id === 'shareModal') $('shareModal').classList.add('hidden'); };
+
+const shareTextVal = () => $('shareText').value;
+$('shNative').onclick = async () => {
+  try { await navigator.share({ title: 'Pivní zpráva', text: shareTextVal() }); }
+  catch (e) { if (e.name !== 'AbortError') shareMsg('Sdílení tu nefunguje — zkus WhatsApp, SMS nebo Kopírovat.'); }
+};
+const updateWa = () => { $('shWa').href = 'https://wa.me/?text=' + encodeURIComponent(shareTextVal()); };
+$('shareText').addEventListener('input', updateWa);
+$('shSms').onclick = () => {
+  // iOS uses "&body=", Android "?body="; "?&body=" works on both
+  location.href = 'sms:?&body=' + encodeURIComponent(shareTextVal());
+};
+$('shMail').onclick = () => {
+  location.href = 'mailto:?subject=' + encodeURIComponent('Pivní zpráva 🍺') + '&body=' + encodeURIComponent(shareTextVal());
+};
+$('shCopy').onclick = async () => {
+  // Old-style copy first: it works on local files where the clipboard API is often blocked
+  const ta = $('shareText'); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  if (!ok && navigator.clipboard) {
+    try { await Promise.race([navigator.clipboard.writeText(ta.value), new Promise((_, r) => setTimeout(r, 1500))]); ok = true; } catch (e) {}
+  }
+  shareMsg(ok ? 'Zkopírováno ✓ — vlož to do libovolného chatu.' : 'Text je označený — podrž na něm prst a zvol Kopírovat.');
+};
+
+// Picture: draws a full report card on a canvas
+function drawReportCard() {
+  const s = sessionStats(), W = 800, H = 1830;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const font = (w, px) => `${w} ${px}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const AMBER = '#f5a623', AMBER2 = '#ffcf6b', FOAM = '#fff7e6', MUTED = '#b59b74', CARD = '#2a1e0c',
+        NONE = '#857049', BLUE = '#7cc4e8', RED = '#e5533d';
+  const text = (t, x, y, px, w = 500, col = MUTED, align = 'left') => {
+    g.fillStyle = col; g.font = font(w, px); g.textAlign = align; g.fillText(t, x, y); g.textAlign = 'left';
+  };
+  const card = (x, y, w, h) => { g.fillStyle = CARD; roundRect(g, x, y, w, h, 18); g.fill(); };
+  const pct = v => s.sessionMs > 0 ? Math.round(v / s.sessionMs * 100) + ' %' : '';
+
+  g.fillStyle = '#1a1206'; g.fillRect(0, 0, W, H);
+
+  // --- Header ---
+  text('🍺 Pivní zpráva', 50, 88, 46, 800, AMBER2);
+  const day = new Date(s.start || Date.now()).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
+  text(`${day} · ${clock(s.start)} – ${s.ended ? clock(state.end) : 'pořád v hospodě'}`, 50, 132, 25);
+
+  // --- Big count with ring (ring = share of time with a beer) ---
+  const cx = W / 2, cy = 285, r = 105;
+  g.lineWidth = 15; g.lineCap = 'round';
+  g.strokeStyle = CARD; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  const wf = s.sessionMs > 0 ? Math.min(1, s.withMs / s.sessionMs) : 0;
+  if (wf > 0) { g.strokeStyle = AMBER; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wf); g.stroke(); }
+  text(String(s.n), cx, cy + 40, 118, 800, AMBER2, 'center');
+  text(pl(s.n, 'VYPITÉ PIVO', 'VYPITÁ PIVA', 'VYPITÝCH PIV') + (s.drinking ? ' (+1 v ruce)' : ''), cx, cy + r + 45, 23, 600, MUTED, 'center');
+  text(`kruh = čas s pivem v ruce (${pct(s.withMs) || '0 %'})`, cx, cy + r + 73, 19, 500, MUTED, 'center');
+
+  // --- Status line ---
+  let status;
+  if (s.ended) status = `🏁 Sezení skončilo v ${clock(state.end)} — jdu domů ❤️`;
+  else if (s.drinking) {
+    const left = s.avg ? s.avg - s.curEl : null;
+    status = `🍺 Piju pivo #${s.n + 1} · ${fmt(s.curEl)}` +
+             (left == null ? '' : left > 0 ? ` · zbývá ~${Math.ceil(left / 60000)} min` : ' · pomaleji než obvykle');
+  } else status = s.n ? `🫗 Pauza · ${fmt(s.now - Math.max(...sorted().map(x => x.e)))}` : `⏳ Čekám na první pivo · ${fmt(s.waitFirst)}`;
+  card(50, 490, W - 100, 62);
+  text(status, cx, 530, 24, 700, FOAM, 'center');
+
+  // --- Stat tiles (2 columns) ---
+  const tiles = [
+    ['🕒 Doba sezení', fmt(s.sessionMs)],
+    ['📈 Piv za hodinu', dec(s.bph, 2)],
+    ['⏱ Průměr na pivo', fmt(s.avg)],
+    ['🍺 Čas s pivem', `${fmt(s.withMs)}  ${pct(s.withMs)}`],
+    ['🐇 Nejrychlejší pivo', fmt(s.fastest)],
+    ['🫗 Čas bez piva', `${fmt(s.withoutMs)}  ${pct(s.withoutMs)}`],
+    ['🐢 Nejpomalejší pivo', fmt(s.slowest)],
+    ['⏸ Průměrná pauza', fmt(s.avgBreak)],
+    ['⏳ Čekání na 1. pivo', s.waitFirst == null ? '—' : fmt(s.waitFirst) + (s.gotFirst ? '' : '…')],
+    ['📏 Nejdelší pauza', fmt(s.longestBreak)],
+  ];
+  const ty0 = 572, th = 96, tgap = 12, tw = (W - 100 - 16) / 2;
+  tiles.forEach(([k, v], i) => {
+    const x = 50 + (i % 2) * (tw + 16), y = ty0 + Math.floor(i / 2) * (th + tgap);
+    card(x, y, tw, th);
+    text(v, x + 20, y + 50, 36, 700, FOAM);
+    text(k, x + 20, y + 80, 20);
+  });
+  let y = ty0 + 5 * (th + tgap) + 4;
+
+  // --- Toilet card ---
+  card(50, y, W - 100, 92);
+  text(`🚽 Návštěvy záchodu: ${s.pees}`, 72, y + 42, 30, 700, FOAM);
+  const pd = s.pees
+    ? [s.sealAfter ? `rozčůráno po pivu #${s.sealAfter}` : 'rozčůráno před prvním pivem',
+       s.peeEvery ? `každých ${fmt(s.peeEvery)}` : null,
+       s.n ? `${dec(s.n / s.pees)} piva na návštěvu` : null].filter(Boolean).join(' · ')
+    : 'ještě nerozčůráno 🦭';
+  text(pd, 72, y + 74, 20);
+  y += 92 + 28;
+
+  // --- Time per beer bar chart ---
+  card(50, y, W - 100, 290);
+  text('Čas na pivo', 72, y + 40, 24, 700, FOAM);
+  if (s.avg) text(`- - průměr ${fmt(s.avg)}`, W - 72, y + 40, 20, 600, FOAM, 'right');
+  const iv = sorted().map((x, i) => ({ d: x.e - x.s, lbl: '#' + (i + 1), done: true }));
+  if (s.drinking) iv.push({ d: s.curEl, lbl: 'teď', done: false });
+  const cx0 = 110, cx1 = W - 72, cBase = y + 245, cTop = y + 65, ch = cBase - cTop;
+  if (!iv.length) text('Zatím žádné pivo', cx, y + 160, 22, 500, MUTED, 'center');
+  else {
+    const max = Math.max(...iv.map(v => v.d), s.avg || 0, 60000) * 1.12;
+    const yv = v => cBase - v / max * ch;
+    const stepMin = [1, 2, 5, 10, 15, 20, 30, 60].find(m => max / 60000 / m <= 4) || 120;
+    g.lineWidth = 1;
+    for (let v = stepMin * 60000; v < max; v += stepMin * 60000) {
+      g.strokeStyle = '#3d2c12'; g.beginPath(); g.moveTo(cx0, yv(v)); g.lineTo(cx1, yv(v)); g.stroke();
+      text(minLbl(v), cx0 - 8, yv(v) + 6, 16, 500, MUTED, 'right');
+    }
+    const slot = (cx1 - cx0) / iv.length, bw = Math.max(6, Math.min(44, slot - 6));
+    const every = Math.ceil(iv.length / 12);
+    iv.forEach((v, i) => {
+      const bx = cx0 + slot * i + (slot - bw) / 2;
+      g.fillStyle = AMBER; g.globalAlpha = v.done ? 1 : 0.55;
+      roundRect(g, bx, yv(v.d), bw, cBase - yv(v.d), Math.min(5, bw / 2)); g.fill(); g.globalAlpha = 1;
+      if (i % every === 0 || i === iv.length - 1) text(v.lbl, bx + bw / 2, cBase + 26, 16, 500, MUTED, 'center');
+    });
+    g.strokeStyle = NONE; g.beginPath(); g.moveTo(cx0, cBase); g.lineTo(cx1, cBase); g.stroke();
+    if (s.avg) {
+      g.strokeStyle = FOAM; g.lineWidth = 2; g.setLineDash([8, 6]);
+      g.beginPath(); g.moveTo(cx0, yv(s.avg)); g.lineTo(cx1, yv(s.avg)); g.stroke(); g.setLineDash([]);
+    }
+  }
+  y += 290 + 28;
+
+  // --- Timeline ---
+  card(50, y, W - 100, 196);
+  text('Průběh sezení', 72, y + 40, 24, 700, FOAM);
+  const t1 = Math.max(s.now, s.start + 60000), lx0 = 72, lx1 = W - 72;
+  const tx = t => lx0 + (t - s.start) / (t1 - s.start) * (lx1 - lx0), tly = y + 72;
+  g.fillStyle = NONE; roundRect(g, lx0, tly, lx1 - lx0, 34, 6); g.fill();
+  const segs = sorted().map((x, i) => [x.s, x.e, i + 1]); if (s.drinking) segs.push([state.cur, s.now, s.n + 1]);
+  segs.forEach(([a, b2, no]) => {
+    const w = Math.max(3, tx(b2) - tx(a) - 2);
+    g.fillStyle = AMBER; roundRect(g, tx(a) + 1, tly, w, 34, 5); g.fill();
+    if (w > 22) text(String(no), tx(a) + 1 + w / 2, tly + 24, 17, 700, '#2a1800', 'center');
+  });
+  (state.pees || []).forEach(p => {
+    g.fillStyle = BLUE; g.strokeStyle = CARD; g.lineWidth = 3;
+    g.beginPath(); g.arc(tx(p), tly - 3, 8, 0, Math.PI * 2); g.fill(); g.stroke();
+  });
+  text(toHM(s.start), lx0, tly + 60, 16);
+  text(s.ended ? toHM(state.end) : 'teď', lx1, tly + 60, 16, 500, MUTED, 'right');
+  timeTicks(s.start, t1).forEach(t => { const x = tx(t); if (x > lx0 + 60 && x < lx1 - 60) text(toHM(t), x, tly + 60, 16, 500, MUTED, 'center'); });
+  // legend
+  const lgY = y + 176;
+  [[AMBER, 'pivo'], [NONE, 'bez piva'], [BLUE, 'záchod']].forEach(([col, l], i) => {
+    const lx = lx0 + i * 150;
+    g.fillStyle = col; roundRect(g, lx, lgY - 14, 16, 16, 4); g.fill();
+    text(l, lx + 24, lgY, 17);
+  });
+  y += 196 + 40;
+
+  text('Vytvořeno v Počítadle piv 🍻', cx, Math.min(H - 20, y), 18, 500, '#6b5636', 'center');
+  return c;
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+// The picture is drawn when the share sheet opens, so that tapping "Share as picture"
+// can call the phone's share menu immediately (phones only allow sharing right after a tap).
+let reportImg = null;   // { dataUrl, file }
+function prepareReportImage() {
+  try {
+    const dataUrl = drawReportCard().toDataURL('image/png');
+    const bin = atob(dataUrl.split(',')[1]), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    reportImg = { dataUrl, file: new File([bytes], 'pivni-zprava.png', { type: 'image/png' }) };
+  } catch (e) { reportImg = null; }
+}
+function showImageToSave() {
+  $('imgView').src = reportImg.dataUrl;
+  $('imgMsg').textContent = '';
+  $('imgModal').classList.remove('hidden');
+}
+$('imgDl').onclick = () => {
+  if (reportImg) saveFile('pivni-zprava.png', reportImg.file, 'image/png', $('imgMsg'));
+};
+
+// ---------- Saving files ----------
+// When the app is hosted on claude.ai, normal downloads are blocked and the page's
+// "downloads" capability is used instead. As a local file, a normal download link is used.
+let downloadsNS = null;
+(async () => {
+  try { if (window.claude && typeof window.claude.use === 'function') downloadsNS = await window.claude.use('downloads'); }
+  catch (e) { downloadsNS = null; }
+})();
+async function saveFile(name, data, mime, msgEl) {
+  const say = t => { if (msgEl) msgEl.textContent = t; };
+  if (downloadsNS) {
+    try { await downloadsNS.save({ filename: name, data }); say('Uloženo ✓'); }
+    catch (e) {
+      const c = e && e.code;
+      say(c === 'declined' ? 'Neuloženo.' :
+          c === 'rate_limited' ? 'Chvilku počkej a zkus to znovu.' :
+          c === 'host_unavailable' ? 'Tahle aplikace neumí ukládat soubory — otevři stránku v prohlížeči, nebo použij Kopírovat.' :
+          'Ukládání tu nejde — použij radši Kopírovat.');
+    }
+    return;
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = typeof data === 'string' ? `data:${mime};charset=utf-8,` + encodeURIComponent(data) : URL.createObjectURL(data);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    say('Pokud se nic neuložilo, použij Kopírovat (nebo podrž prst na obrázku).');
+  } catch (e) { say('Ukládání tu nejde — použij radši Kopírovat.'); }
+}
+$('shImg').onclick = () => {
+  if (!reportImg) prepareReportImage();
+  if (!reportImg) { shareMsg('Na tomhle zařízení se obrázek nepodařilo vytvořit.'); return; }
+  const files = [reportImg.file];
+  let canFiles = false;
+  try { canFiles = !!(navigator.canShare && navigator.canShare({ files })); } catch (e) {}
+  if (canFiles) {
+    navigator.share({ files, title: 'Pivní zpráva' })     // called straight from the tap
+      .catch(e => { if (e.name !== 'AbortError') showImageToSave(); });
+  } else {
+    showImageToSave();                                    // long-press to save works everywhere
+  }
+};
+$('imgClose').onclick = () => $('imgModal').classList.add('hidden');
+
+// ---------- Export / import ----------
+function exportJSON() {
+  return JSON.stringify({ app: 'beer-counter', version: 2, exportedAt: new Date().toISOString(), state }, null, 0);
+}
+function exportCSV() {
+  // Czech Excel expects semicolons and a decimal comma
+  const rows = [['typ', 'číslo', 'začátek', 'konec', 'minuty']];
+  const iso = t => new Date(t).toLocaleString('cs-CZ');
+  if (sessionStart() != null) rows.push(['sezení', '', iso(sessionStart()), isEnded() ? iso(state.end) : '', '']);
+  sorted().forEach((x, i) => rows.push(['pivo', i + 1, iso(x.s), iso(x.e), dec((x.e - x.s) / 60000)]));
+  if (state.cur != null) rows.push(['pivo (v ruce)', state.beers.length + 1, iso(state.cur), '', '']);
+  (state.pees || []).slice().sort((a, b) => a - b).forEach((p, i) => rows.push(['záchod', i + 1, iso(p), '', '']));
+  return rows.map(r => r.map(v => /[";\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(';')).join('\n');
+}
+// Validate imported data; returns a clean state or throws a readable error
+function parseImport(text) {
+  let o;
+  try { o = JSON.parse(text.trim()); } catch (e) { throw new Error('Tohle není platný exportovaný text.'); }
+  const st = o && o.state ? o.state : o;
+  if (!st || !Array.isArray(st.beers)) throw new Error('Nejsou v tom žádná data o pivech.');
+  const num = v => typeof v === 'number' && isFinite(v);
+  const beers = st.beers.filter(x => x && num(x.s) && num(x.e) && x.e > x.s).map(x => ({ s: x.s, e: x.e }));
+  const clean = {
+    active: true,
+    start: num(st.start) ? st.start : null,
+    cur: num(st.cur) ? st.cur : null,
+    end: num(st.end) ? st.end : null,
+    beers,
+    pees: Array.isArray(st.pees) ? st.pees.filter(num) : [],
+  };
+  if (!beers.length && clean.cur == null && clean.start == null) throw new Error('Sezení v tom je prázdné.');
+  if (clean.end != null) clean.cur = null;
+  return clean;
+}
+function copyFrom(ta, msgEl) {
+  ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  if (!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => msgEl.textContent = 'Zkopírováno ✓').catch(() => {});
+  msgEl.textContent = ok ? 'Zkopírováno ✓' : 'Text je označený — podrž na něm prst a zvol Kopírovat.';
+}
+const fileName = ext => 'pivni-sezeni-' + new Date(sessionStart() || Date.now()).toISOString().slice(0, 10) + '.' + ext;
+
+document.querySelectorAll('.data-open').forEach(btn => btn.onclick = () => {
+  const has = state.active;
+  $('exportBox').classList.toggle('hidden', !has);
+  if (has) $('exportText').value = exportJSON();
+  $('exMsg').textContent = ''; $('imMsg').textContent = ''; $('importText').value = '';
+  let canFile = false;
+  try { canFile = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] })); } catch (e) {}
+  $('exShare').classList.toggle('hidden', !canFile);
+  $('dataModal').classList.remove('hidden');
+});
+$('dataClose').onclick = () => $('dataModal').classList.add('hidden');
+$('dataModal').onclick = e => { if (e.target.id === 'dataModal') $('dataModal').classList.add('hidden'); };
+
+$('exCopy').onclick = () => copyFrom($('exportText'), $('exMsg'));
+$('exCsv').onclick = () => {
+  const ta = $('exportText'), json = ta.value;
+  ta.value = exportCSV(); copyFrom(ta, $('exMsg'));
+  $('exMsg').textContent += ' (tabulka — vlož do Excelu / Google Tabulek)';
+  setTimeout(() => { ta.value = json; }, 4000);
+};
+$('exDl').onclick = () => {
+  saveFile(fileName('json'), $('exportText').value, 'application/json', $('exMsg'));
+};
+$('exShare').onclick = () => {
+  const f = new File([$('exportText').value], fileName('json'), { type: 'application/json' });
+  navigator.share({ files: [f], title: 'Záloha pivního sezení' })
+    .catch(e => { if (e.name !== 'AbortError') $('exMsg').textContent = 'Sdílení tu bylo zablokované — použij radši Kopírovat.'; });
+};
+
+$('importPick').onclick = () => {
+  $('imMsg').style.color = ''; $('imMsg').textContent = '';
+  const inp = $('importFile');
+  inp.value = '';
+  try { inp.click(); }
+  catch (e) { $('imMsg').textContent = 'Tenhle prohlížeč neumí otevřít soubory — otevři text souboru a vlož ho sem.'; }
+};
+let lastPicked = null;
+function onImportFile(e) {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  // "change" and "input" can both fire for one pick — handle each file once
+  const key = f.name + '|' + f.size + '|' + f.lastModified;
+  if (key === lastPicked) return;
+  lastPicked = key;
+  setTimeout(() => { lastPicked = null; }, 1500);
+  const show = (t, ok) => { $('imMsg').style.color = ok ? 'var(--green)' : ''; $('imMsg').textContent = t; };
+  show(`Načítám ${f.name}…`, true);
+  const done = text => {
+    $('importText').value = text;
+    try { parseImport(text); } catch (err) { show(`${f.name}: ${err.message}`); return; }
+    doImport();                      // valid → import right away (UNDO is available)
+  };
+  // Newer API first, FileReader as fallback for older phones
+  if (f.text) f.text().then(done).catch(() => readOld());
+  else readOld();
+  function readOld() {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result));
+    r.onerror = () => show('Soubor se nepodařilo přečíst. Otevři ho, zkopíruj text a vlož ho nahoru.');
+    r.readAsText(f);
+  }
+}
+$('importFile').addEventListener('change', onImportFile);
+$('importFile').addEventListener('input', onImportFile);   // some mobile browsers fire only one of these
+function doImport() {
+  let clean;
+  try { clean = parseImport($('importText').value); }
+  catch (err) { $('imMsg').style.color = ''; $('imMsg').textContent = err.message; return; }
+  $('dataModal').classList.add('hidden');
+  act(`Importováno: ${clean.beers.length} ${piv(clean.beers.length)}`, () => { state = clean; });
+  window.scrollTo({ top: 0 });
+}
+$('imDo').onclick = () => doImport();
+
+// ---------- Settings sheet ----------
+document.querySelectorAll('.set-open').forEach(b => b.onclick = () => {
+  $('setKg').value = settings.kg; $('setSex').value = settings.sex;
+  $('setDeg').value = String(settings.deg);
+  $('setErr').textContent = '';
+  $('setModal').classList.remove('hidden');
+});
+$('setCancel').onclick = () => $('setModal').classList.add('hidden');
+$('setModal').onclick = e => { if (e.target.id === 'setModal') $('setModal').classList.add('hidden'); };
+$('setOk').onclick = () => {
+  const kg = Number($('setKg').value);
+  if (!(kg >= 35 && kg <= 250)) { $('setErr').textContent = 'Zadej váhu mezi 35 a 250 kg.'; return; }
+  settings = { kg: Math.round(kg), sex: $('setSex').value, deg: Number($('setDeg').value), set: true };
+  try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch (e) {}
+  $('setModal').classList.add('hidden');
+  refresh();
+  toast('Nastavení uloženo ✓');
+};
+
+// ---------- End / resume session ----------
+function lastActivity() {
+  const ends = state.beers.map(x => x.e);
+  if (state.cur != null) ends.push(state.cur);
+  const s = sessionStart();
+  if (s != null) ends.push(s);
+  return Math.max(...ends);
+}
+$('endBtn').onclick = () => {
+  const drinking = state.cur != null;
+  openTimeModal({
+    title: 'Ukončit sezení',
+    text: 'Zastaví všechny časy. Piva můžeš dál upravovat, pokračovat nebo později začít nové sezení.',
+    fields: [{ id: 'end', label: 'Konec', value: Date.now() }],
+    extra: drinking ? `<label class="check"><input type="checkbox" id="countCur" checked>
+                       Započítat aktuální pivo (#${state.beers.length + 1}) jako dopité</label>` : '',
+    onSave: v => {
+      const countCur = drinking && $('countCur').checked;
+      // When the current beer is dropped, the end only has to be after the last finished beer
+      const minT = countCur ? state.cur : Math.max(...state.beers.map(x => x.e), sessionStart());
+      if (v.end > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
+      if (v.end <= minT) return `Musí být po ${clock(minT)}.`;
+      act('Sezení ukončeno 🏁', () => {
+        if (drinking) { if (countCur) state.beers.push({ s: state.cur, e: v.end }); state.cur = null; }
+        state.end = v.end;
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+};
+$('editEndBtn').onclick = () => openTimeModal({
+  title: 'Upravit konec', text: 'Kdy sezení skončilo?',
+  fields: [{ id: 'end', label: 'Konec', value: state.end }],
+  onSave: v => {
+    if (v.end > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
+    const minT = lastActivity();
+    if (v.end < minT) return `Musí být po tvém posledním pivu (${clock(minT)}).`;
+    act(`Konec nastaven na ${clock(v.end)}`, () => { state.end = v.end; });
+  }
+});
+$('resumeBtn').onclick = () => act('Sezení pokračuje', () => { state.end = null; });
+$('newSessionBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu — smaže toto sezení', () => {
+  act('Připraveno na nové sezení', () => { state = { active: false, start: null, cur: null, beers: [] }; });
+  $('startTime').value = toHM(Date.now());
+});
+
+$('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazání', () => {
+  act('Sezení smazáno', () => { state = { active: false, start: null, cur: null, beers: [] }; });
+  $('startTime').value = toHM(Date.now());
+});
+
+$('startTime').value = toHM(Date.now());
+render(); renderList(); renderCharts();
+setInterval(render, 1000);
+
+// ---------- Installable app (PWA) ----------
+// Works when the app is served from its own https site (with manifest.webmanifest and sw.js beside it).
+// As a local file or inside a sandboxed viewer this quietly does nothing.
+try {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+} catch (e) {}
+let installPrompt = null;
+const installBtns = () => document.querySelectorAll('.install-btn');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();                 // show our own button instead of the browser's mini-bar
+  installPrompt = e;
+  installBtns().forEach(b => b.classList.remove('hidden'));
+});
+installBtns().forEach(b => b.onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  try { await installPrompt.userChoice; } catch (e) {}
+  installPrompt = null;
+  installBtns().forEach(x => x.classList.add('hidden'));
+});
+window.addEventListener('appinstalled', () => {
+  installBtns().forEach(x => x.classList.add('hidden'));
+  toast('Aplikace nainstalována 🍺');
+});
+setInterval(() => { renderList(); if ($('tip').classList.contains('hidden')) renderCharts(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+</script>
+</body>
+</html>

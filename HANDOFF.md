@@ -1,0 +1,134 @@
+# Počítadlo piv — handoff
+
+A mobile-first beer counter for one evening at the pub, built in a Claude chat and handed over to
+continue in Claude Code. Everything here is a static site: no build step, no dependencies, no backend.
+
+- **Language of the UI:** Czech (the owner is Czech). Code comments are in English.
+- **Owner's GitHub Pages target:** public repo `pocitadlo-piv`, Pages from `main` / root →
+  `https://<username>.github.io/pocitadlo-piv/`
+- **Also published (older, separate copy):** a public claude.ai artifact "Počítadlo piv"
+  (`https://claude.ai/artifact/37ha3j7VS1a1ky4Br2DCzJ`). It uses an `icons/` sub-folder layout and
+  cannot be installed as a PWA (sandboxed frame). GitHub Pages is now the main home.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
+| `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (`pocitadlo-piv-v1`) whenever you change cached files.** |
+| `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
+| `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
+
+All files sit at the repo root on purpose (easy upload from a phone, no `icons/` folder).
+
+## What the app does
+
+- **Session flow:** start screen → "🚶 Dorazil jsem, čekám na pivo" (arrived, waiting) or
+  "🍺 Už mám pivo" (already have one), with an editable start time.
+- **While drinking:** "✓ Dopito → další pivo" (finish + start next) and "✓ Dopito, nové zatím nemám"
+  (finish, go on a break). **On a break:** "🍺 Mám nové pivo" / "Mám ho už dřív… nastavit čas".
+- **Big counter** with a ring = progress of the current beer vs. the average beer time (red when slower).
+- **Stat tiles with 270° gauges:** avg per beer, beers/hour, session time, avg break, time with / without beer (%),
+  fastest, slowest. Each gauge has a "z …" (out of …) scale note.
+- **Toilet counter** ("💧 +1 Čůrání"): count, time since last, "rozčůráno po pivu #N", avg interval,
+  beers per visit; add earlier / remove last. Toilet visits do **not** stop the beer timer (owner's explicit wish).
+- **Pub rule gauge (hospodské pravidlo):** `hours in pub × 2 + 1 = beers`. Target grows continuously;
+  within ±0,5 beer = "platí" (green), behind = orange, ahead = blue. Shows when the next beer is "due".
+  After the session ends it shows a final verdict instead of advice. (It was briefly implemented the
+  other way round — `beers × 2 + 1 = hours` — the owner corrected it.)
+- **End session** ("⏹ Ukončit sezení"): sheet with end time + checkbox "count the beer in hand as finished"
+  (default ticked). Everything freezes at the end time (`nowT()`); resume / edit end time / start new session.
+- **Graphs (hand-drawn SVG, no libraries):**
+  1. "Kdy vystřízlivím 🥴" — estimated ‰ over time (Widmark), solid = so far, dashed = projection with slow
+     elimination 0,10 ‰/h, faint line = 0,15 ‰/h; "now" marker, green 0 ‰ point. Uses real time even after
+     the session ended. Settings sheet (⚙️): weight, sex, beer strength (10°/11°/12°/14°), stored in
+     `localStorage['beerCounter.settings']`. Must keep the warning: rough estimate, 0,0 ‰ is the legal limit
+     for driving in CZ, never use it to decide about driving.
+  2. "Průběh sezení" — timeline: beers (amber, numbered), no-beer gaps (grey-brown), toilet dots (blue). Tap for tooltips.
+  3. "Čas na pivo" — bar per beer + dashed average; current beer as a dimmer "teď" bar.
+- **Beer list ("Piva")** at the bottom: **newest first** (owner reverted an oldest-first change), with every
+  wait/break row ("čekání na první pivo", "pauza", "pauza do konce"), the beer in hand, Edit / Remove per beer.
+- **Corrections:** every change shows a toast with **ZPĚT** (undo, snapshot-based); "Smazat poslední";
+  edit any beer's start/finish; add a past beer; edit arrival / current-beer start / end time.
+- **Share with wife** ("📤 Poslat manželce"): editable Czech summary text → native share, WhatsApp link,
+  SMS, e-mail, copy; "Sdílet jako obrázek" draws a tall report card on a canvas (count ring, status line,
+  10 stat tiles, toilet card, per-beer bars, timeline) and shares it, or shows it for long-press saving.
+- **Export / Import:** JSON backup (copy / download / share file), "copy as table" CSV for Czech Excel
+  (semicolons, decimal comma), import by paste or file (no `accept` filter — phones mislabel .json),
+  imports immediately after picking a valid file.
+- **PWA:** installable when served over https (GitHub Pages). Own "📲 Nainstalovat" button appears on
+  `beforeinstallprompt`. iPhone: Safari → Sdílet → Přidat na plochu.
+
+## Data model
+
+```js
+// localStorage['beerCounter.v2']
+state = {
+  active: true,          // a session exists (false = start screen)
+  start: ms | null,      // arrival time (may be before the first beer)
+  cur: ms | null,        // start of the beer in hand; null = no beer in hand (break / waiting)
+  end: ms | null,        // session ended at (stats freeze here); null = running
+  beers: [{ s: ms, e: ms }],   // finished beers (sort with sorted())
+  pees: [ms],            // toilet visits
+}
+```
+
+- `beerCounter.v1` (old: list of finish times) is migrated on load. Sessions saved without `start` get
+  `start = first beer start` on load.
+- Each browser / origin has its own storage — moving between the local file, the artifact and GitHub Pages
+  needs Export → Import.
+
+## Code map (inside `index.html` `<script>`)
+
+`load/save` → time helpers (`fmt`, `clock` (cs-CZ), `toHM`, **`fromHM`**, `pl`/`piv` Czech plurals, `dec`
+decimal comma) → `sessionStart`, `isEnded`, `nowT` → gauges (`setGauge`) → pub rule (`ruleCheck`, `hm`) →
+settings + `bacModel` (Widmark) → `render()` (runs every second) → `renderList()` → `renderCharts()`
+(+ `renderSober()`; every 15 s and on change) → validation (`checkBeer`, `checkCurStart`, `checkPee`) →
+toast/undo (`act(msg, fn)` snapshots state first) → `tapTwice` confirmation → time sheet (`openTimeModal`,
+`resolveModalTimes`, day hints) → actions → toilet → share (`sessionStats`, `shareSummary`, `drawReportCard`)
+→ `saveFile` → export/import → end/resume → PWA (service worker registration, install button).
+
+## Decisions & gotchas (learned the hard way)
+
+- **No `alert/confirm/prompt`.** Mobile file viewers and sandboxed frames block them silently. Use `tapTwice`
+  (button turns red "Jistě?", second tap within 3 s) and in-page sheets.
+- **Time inputs are minute-precision, and the day is inferred** in `fromHM(hm, ref)`: today, unless that is
+  > 6 h after `ref` (→ yesterday) or ≥ 18 h before it (→ tomorrow). A start time is resolved relative to its
+  finish time. "This minute" means exactly `Date.now()`. A day hint ("Dnes / Včera …", red when not today or in
+  the future) is shown under every time field. (A past beer once landed on yesterday — that was the bug.)
+- **Web Share must be called directly from the tap** — the report image is pre-rendered when the share sheet
+  opens, otherwise the browser refuses. Fallback: show the image for long-press save.
+- `saveFile()` uses the claude.ai `downloads` capability when present (artifact hosting), otherwise a
+  normal `<a download>`. On GitHub Pages it is the normal path.
+- Czech grammar: `piv(n)` → 1 pivo / 2–4 piva / 5+ piv; after a decimal number always "piva".
+- Colours: amber `#f5a623` = beer, `#857049` = without beer, `#7cc4e8` = toilet, red `#e5533d` = over/slow,
+  green `#6cc070` = OK. Dark brown UI (`--bg #1a1206`, `--card #2a1e0c`).
+- Removed on purpose — don't bring back unless asked: "Beers over time" cumulative chart,
+  "Hardcore statistiky" (funny comparison tiles; owner called them bullshit), beer price setting.
+
+## Testing
+
+There is no test suite in the repo. During development every change was checked in headless Chrome with
+Playwright (`python3` + `playwright`, `locale='cs-CZ'`, `timezone_id='Europe/Prague'`): seed
+`localStorage['beerCounter.v2']` with a session, reload, click through, assert texts, collect `pageerror`s,
+and screenshot at 375 px width. Worth adding as `tests/` if the app keeps growing. Key scenarios:
+waiting → first beer → break → next beer; end with/without counting the beer in hand; resume; add past beer
+(including around midnight); import/export round-trip; share text; report image draws in all states;
+PWA served from a sub-path (`/pocitadlo-piv/`) — manifest OK, service worker active, works offline.
+
+## Deploying (GitHub Pages)
+
+```powershell
+git init -b main; git add .; git commit -m "Počítadlo piv"
+gh repo create pocitadlo-piv --public --source . --push
+gh api -X POST repos/{owner}/pocitadlo-piv/pages -f "source[branch]=main" -f "source[path]=/"
+```
+
+For later updates: change files, **bump `CACHE` in `sw.js`**, commit, push. Installed apps pick up the new
+page on next online launch (page is network-first).
+
+## Ideas the owner may ask for next
+
+- History of past sessions (currently one session at a time; new session clears the old one).
+- Optional sync of the hosted claude.ai artifact with the GitHub version (or retire the artifact).
