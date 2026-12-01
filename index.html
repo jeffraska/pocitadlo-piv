@@ -177,6 +177,9 @@
   .qr { background: #fff; border-radius: 14px; padding: 10px; width: 220px; height: 220px; margin: 4px auto 12px; }
   .qr svg { width: 100%; height: 100%; display: block; }
   #rmName { width: 60%; }
+  #tsModal .grid { margin: 10px 0 12px; }
+  #tsModal .stat .v { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tsModal .stat .k { line-height: 1.25; }
   /* Tabs */
   #tabs { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 520px; z-index: 9;
     display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -307,7 +310,11 @@
       <span class="sub" id="tbStatus"></span>
     </div>
     <ul id="tbList" style="margin-top:8px"></ul>
-    <div class="links"><button class="room-open">📨 Pozvat další · nastavení stolu</button></div>
+    <div class="sub" id="tbSum" style="margin-top:2px"></div>
+    <div class="links">
+      <button id="tbStatsBtn">📊 Statistiky stolu</button>
+      <button class="room-open">📨 Pozvat · nastavení</button>
+    </div>
   </div>
 
   <!-- Toilet counter -->
@@ -498,6 +505,21 @@
       <button class="ok" id="rmGo"></button>
     </div>
     <button class="sec danger hidden" id="rmLeave" style="width:100%;margin-top:10px">Odejít od stolu</button>
+  </div>
+</div>
+
+<!-- Table statistics -->
+<div class="modal hidden" id="tsModal">
+  <div class="sheet" style="max-height:94vh;overflow-y:auto">
+    <h3>📊 Statistiky stolu</h3>
+    <p id="tsCap"></p>
+    <div class="grid" id="tsTiles"></div>
+    <div class="chart" style="background:#120c03">
+      <h3>Piva podle lidí</h3>
+      <div class="cap">Barva = hospodské pravidlo: zelená platí, oranžová zaostává, modrá předbíhá.</div>
+      <div id="tsChart"></div>
+    </div>
+    <div class="row-btns" style="margin-top:8px"><button class="sec" id="tsClose">Zavřít</button></div>
   </div>
 </div>
 
@@ -1952,13 +1974,15 @@ function myShare() {
   const b = sorted();
   return { v: 1, name: myName || 'Anonym', active: true, n: b.length, cur: state.cur, start: sessionStart(),
            end: state.end ?? null, lastEnd: b.length ? b[b.length - 1].e : null,
-           pees: (state.pees || []).length, upd: Date.now() };
+           pees: (state.pees || []).length, upd: Date.now(),
+           avg: b.length ? Math.round(b.reduce((a, x) => a + x.e - x.s, 0) / b.length) : null,
+           fast: b.length ? Math.min(...b.map(x => x.e - x.s)) : null };
 }
 // Reject anything odd coming from other phones
 const okNum = v => v == null || (typeof v === 'number' && isFinite(v));
 function validShare(s) {
   return s && typeof s === 'object' && typeof s.name === 'string' && s.name.length <= 40 && typeof s.active === 'boolean' &&
-    ['n', 'cur', 'start', 'end', 'lastEnd', 'pees', 'upd'].every(k => okNum(s[k])) && (s.n == null || (s.n >= 0 && s.n < 1000));
+    ['n', 'cur', 'start', 'end', 'lastEnd', 'pees', 'upd', 'avg', 'fast'].every(k => okNum(s[k])) && (s.n == null || (s.n >= 0 && s.n < 1000));
 }
 
 // ----- Encryption (Web Crypto) -----
@@ -2076,6 +2100,13 @@ function personLine(s, isMe) {
   return { n, txt, bph: ms >= 15 * 60000 ? n / (ms / 3600000) : null, rule: s.start != null ? ruleCheck(n, ms) : null };
 }
 
+// Everyone at the table (me first), without people whose last message is older than 12 h
+function tablePeople() {
+  const people = [{ ...myShare(), me: true }];
+  Object.entries(peers).forEach(([id, p]) => { if (id !== myUid && Date.now() - (p.seen || 0) < KEEP) people.push(p); });
+  return people;
+}
+
 function renderTable() {
   const card = $('tableCard');
   // The card lives in the main view while a session runs, otherwise on the start screen
@@ -2087,8 +2118,7 @@ function renderTable() {
   document.querySelectorAll('#startView .room-open').forEach(b => b.classList.toggle('hidden', !!roomCfg));
   if (!roomCfg) return;
 
-  const people = [{ ...myShare(), me: true }];
-  Object.entries(peers).forEach(([id, p]) => { if (id !== myUid && Date.now() - (p.seen || 0) < KEEP) people.push(p); });
+  const people = tablePeople();
   const st = roomStatus || sendErr;
   $('tbStatus').innerHTML = st ? esc(st)
     : `<span class="dot ${esOpen ? 'on' : ''}"></span>${people.length} ${lidi(people.length)} u stolu`;
@@ -2108,7 +2138,65 @@ function renderTable() {
         <small>${esc(l.txt)}${extra ? ' · ' + esc(extra) : ''}</small></span>
       <span class="cnt">${l.n}</span></li>`;
   }).join('') + (people.length === 1 ? '<div class="empty" style="padding:6px">Zatím tu sedíš sám. Pozvi ostatní odkazem nebo QR kódem. 🍻</div>' : '');
+
+  // One-line summary under the list
+  const T = rows.reduce((a, r) => a + r.l.n, 0), drinking = people.filter(p => p.active && p.end == null && p.cur != null).length;
+  $('tbSum').textContent = people.length > 1
+    ? `Celkem ${T} ${piv(T)} · ⌀ ${dec(T / people.length)} na hlavu · 🍺 právě pije ${drinking} z ${people.length}` : '';
+  $('tbStatsBtn').classList.toggle('hidden', people.length < 2);
+  if (!$('tsModal').classList.contains('hidden')) renderTableStats();
 }
+
+// ----- Table statistics sheet -----
+function renderTableStats() {
+  const people = tablePeople().map(p => ({ p, l: personLine(p), name: p.name + (p.me ? ' (ty)' : '') }));
+  const N = people.length, T = people.reduce((a, x) => a + x.l.n, 0);
+  const active = people.filter(x => x.p.active && x.p.start != null);
+  const now = Date.now();
+  const durOf = x => Math.max(0, (x.p.end != null ? x.p.end : now) - x.p.start);
+  const top = (list, val, better = (a, b) => a > b) => list.reduce((best, x) => {
+    const v = val(x); return v == null ? best : !best || better(v, best.v) ? { x, v } : best; }, null);
+  const most = top(people, x => x.l.n || null);
+  const pace = top(active, x => x.l.bph);
+  const fast = top(people, x => x.p.fast, (a, b) => a < b);
+  const slowAvg = top(people, x => x.p.avg);
+  const longest = top(active, durOf);
+  const pees = people.reduce((a, x) => a + (x.p.pees || 0), 0), peeTop = top(people, x => x.p.pees || null);
+  const ruleOk = active.filter(x => x.l.rule && x.l.rule.diff > -0.5).length;
+  const drinking = people.filter(x => x.p.active && x.p.end == null && x.p.cur != null).length;
+  const paces = active.map(x => x.l.bph).filter(v => v != null);
+  const who = r => r ? esc(r.x.name) : '—';
+  $('tsCap').textContent = `${N} ${lidi(N)} u stolu · ${drinking ? `právě pije ${drinking}` : 'nikdo zrovna nepije'}.`;
+  $('tsTiles').innerHTML = [
+    tile(`${T}`, `${piv(T)} celkem u stolu`),
+    tile(N ? dec(T / N) : '—', 'piv na hlavu (průměr)'),
+    tile(most ? `${most.v}` : '—', 'nejvíc piv', who(most)),
+    tile(pace ? dec(pace.v, 2) : '—', 'nejrychlejší tempo (piv/h)', pace ? who(pace) : 'po 15 min sezení'),
+    tile(fast ? fmt(fast.v) : '—', 'nejrychlejší pivo', fast ? who(fast) : 'až dopije první pivo'),
+    tile(slowAvg ? fmt(slowAvg.v) : '—', 'nejpomalejší průměr na pivo', who(slowAvg)),
+    tile(paces.length ? dec(paces.reduce((a, v) => a + v, 0) / paces.length, 2) : '—', 'průměrné tempo stolu (piv/h)'),
+    tile(longest ? hm(longest.v) : '—', 'nejdéle v hospodě', who(longest)),
+    tile(`${ruleOk}× z ${active.length}`, 'hospodské pravidlo plní'),
+    tile(`${pees}`, `${navstev(pees)} záchodu celkem`, peeTop ? `nejvíc ${who(peeTop)} (${peeTop.v})` : ''),
+  ].join('');
+
+  // Horizontal bars: beers per person, coloured by the pub rule
+  const el = $('tsChart'), W = chartWidth(el), rowH = 30, pL = 96, pR = 34, H = people.length * rowH + 6;
+  const sortedP = people.slice().sort((a, c) => c.l.n - a.l.n), max = Math.max(1, ...sortedP.map(x => x.l.n));
+  let sv = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Piva podle lidí">`;
+  sortedP.forEach((x, i) => {
+    const y = 3 + i * rowH, w = (W - pL - pR) * x.l.n / max, col = x.l.rule ? RULE_COL[x.l.rule.state] : C_NONE;
+    const nm = x.name.length > 13 ? x.name.slice(0, 12) + '…' : x.name;
+    sv += `<text x="${pL - 8}" y="${y + 18}" text-anchor="end" style="fill:${x.p.me ? 'var(--amber2)' : 'var(--foam)'};font-size:12px">${esc(nm)}</text>`;
+    sv += `<rect x="${pL}" y="${y + 4}" width="${W - pL - pR}" height="20" rx="5" fill="#2a1e0c"/>`;
+    if (w > 0) sv += `<rect x="${pL}" y="${y + 4}" width="${Math.max(6, w)}" height="20" rx="5" fill="${col}"/>`;
+    sv += `<text x="${pL + Math.max(6, w) + 6}" y="${y + 18}" style="fill:var(--foam);font-weight:700;font-size:13px">${x.l.n}</text>`;
+  });
+  el.innerHTML = sv + '</svg>';
+}
+$('tbStatsBtn').onclick = () => { $('tsModal').classList.remove('hidden'); renderTableStats(); $('tsModal').querySelector('.sheet').scrollTop = 0; };
+$('tsClose').onclick = () => $('tsModal').classList.add('hidden');
+$('tsModal').onclick = e => { if (e.target.id === 'tsModal') $('tsModal').classList.add('hidden'); };
 
 // ----- Sheet: create / manage / join -----
 let rmMode = null, rmJoin = null;

@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v7`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v8`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -86,6 +86,11 @@ Keep the Teď tab short — new features go to the other tabs unless they're nee
   - Card "U stolu" (Teď tab or start screen): leaderboard, what each person is doing, pace (after 15 min),
     pub-rule badge, "zpráva před X min" when data is older than 5 min (dimmed after 45 min). Others' data is
     validated and HTML-escaped; cached in `beerCounter.roomPeers`.
+  - Payload also carries `avg` and `fast` (average / fastest beer, ms); older clients don't send them.
+  - **Table stats:** summary line under the card list (total, per head, how many drinking now) and
+    "📊 Statistiky stolu" sheet (`renderTableStats`): total, per head, most beers, best pace (≥ 15 min),
+    fastest beer, slowest average, table pace, longest in pub, pub rule met X of N, toilet total + most;
+    horizontal bars of beers per person coloured by pub-rule state. Live-updates while open.
   - Testing locally: app on `localhost:PORT`, invite link on `127.0.0.1:PORT` (different storage = different
     person). Closing a test tab kills it harder than locking a phone — wait ~2 s after a tap before closing.
 - **Export / Import: removed on purpose** (owner's request, 2026-12). There is no backup or transfer of data
