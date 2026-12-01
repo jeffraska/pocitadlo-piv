@@ -164,6 +164,19 @@
     text-transform: uppercase; letter-spacing: 1px; justify-content: space-between; }
   .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 7px; margin-left: 4px; vertical-align: 1px; }
   .back { background: none; color: var(--amber2); padding: 4px 0 10px; font-weight: 700; }
+  /* Table with friends */
+  #tbList li { padding: 8px 10px; margin-bottom: 6px; background: #120c03; }
+  #tbList li.off { opacity: .55; }
+  #tbList li.me { border-color: var(--amber); }
+  #tbList .rk { min-width: 24px; text-align: center; }
+  #tbList .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tbList .t { min-width: 0; }
+  #tbList .cnt { font-size: 26px; font-weight: 800; color: var(--amber2); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; background: var(--muted); }
+  .dot.on { background: var(--green); }
+  .qr { background: #fff; border-radius: 14px; padding: 10px; width: 220px; height: 220px; margin: 4px auto 12px; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  #rmName { width: 60%; }
 </style>
 </head>
 <body>
@@ -181,7 +194,8 @@
   <button class="main-btn" id="arriveBtn">🚶 Dorazil jsem, čekám na pivo</button>
   <button class="alt-btn" id="startBtn">🍺 Už mám pivo</button>
   <p>Už jsi nějaká měl? Spusť sezení a přidej je přes <b>+ Přidat dřívější pivo</b>.</p>
-  <button class="sec hist-open" style="width:100%;margin-top:6px">📚 Historie a statistiky</button>
+  <button class="sec room-open" style="width:100%;margin-top:6px">👥 Stůl s přáteli</button>
+  <button class="sec hist-open" style="width:100%;margin-top:8px">📚 Historie a statistiky</button>
   <button class="sec data-open" style="width:100%;margin-top:8px">💾 Importovat uložené sezení</button>
   <button class="sec install-btn hidden" style="width:100%;margin-top:8px">📲 Nainstalovat aplikaci</button>
 </section>
@@ -242,6 +256,16 @@
         <span class="sub" id="breakLbl">pauza zatím</span>
       </div>
     </div>
+  </div>
+
+  <!-- Friends at the same table (peer-to-peer room); moved to the start screen when no session runs -->
+  <div class="current hidden" id="tableCard">
+    <div class="row">
+      <span class="sub">👥 U stolu</span>
+      <span class="sub" id="tbStatus"></span>
+    </div>
+    <ul id="tbList" style="margin-top:8px"></ul>
+    <div class="links"><button class="room-open">📨 Pozvat další · nastavení stolu</button></div>
   </div>
 
   <!-- Toilet counter -->
@@ -336,6 +360,7 @@
   </div>
   <div class="row-btns">
     <button class="sec share-open" style="color:#0d2633;background:#7cc4e8;border-color:#7cc4e8">📤 Poslat manželce</button>
+    <button class="sec room-open" id="roomOpenMain">👥 Stůl s přáteli</button>
   </div>
   <div class="row-btns" id="endRow">
     <button class="sec" id="endBtn" style="color:var(--amber2);border-color:var(--amber)">⏹ Ukončit sezení</button>
@@ -443,6 +468,31 @@
     <div class="err" id="imMsg"></div>
 
     <div class="row-btns" style="margin-top:4px"><button class="sec" id="dataClose">Zavřít</button></div>
+  </div>
+</div>
+
+<!-- Table with friends: create / manage / join -->
+<div class="modal hidden" id="roomModal">
+  <div class="sheet" style="max-height:94vh;overflow-y:auto">
+    <h3 id="rmTitle"></h3>
+    <p id="rmText"></p>
+    <div class="set-row"><label for="rmName">Tvoje jméno</label><input id="rmName" maxlength="20" autocomplete="nickname" placeholder="např. Pepa"></div>
+    <div id="rmInvite" class="hidden">
+      <p style="margin-top:4px">Kamarádi u stolu načtou QR kód, ostatním pošli odkaz.</p>
+      <div class="qr" id="rmQr"></div>
+      <textarea id="rmLink" class="datatext" rows="2" readonly></textarea>
+      <div class="share-grid">
+        <button class="ok" id="rmShare">📤 Poslat odkaz…</button>
+        <button class="sec" id="rmCopy">📋 Kopírovat</button>
+        <a class="sec" id="rmWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:12px">WhatsApp</a>
+      </div>
+    </div>
+    <div class="err" id="rmMsg"></div>
+    <div class="row-btns">
+      <button class="sec" id="rmClose">Zavřít</button>
+      <button class="ok" id="rmGo"></button>
+    </div>
+    <button class="sec danger hidden" id="rmLeave" style="width:100%;margin-top:10px">Odejít od stolu</button>
   </div>
 </div>
 
@@ -860,7 +910,7 @@ function renderList() {
   ul.innerHTML = rows.reverse().join('');   // newest first
 }
 
-function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); }
+function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); roomPush(); renderTable(); }
 
 // ---------- Charts (plain SVG, no internet needed) ----------
 const C_BEER = '#f5a623', C_NONE = '#857049', C_GRID = '#3d2c12', C_SURF = '#2a1e0c';
@@ -1992,6 +2042,221 @@ $('hdDel').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () =
   openHistory(-1);
 });
 
+// ---------- Table with friends (peer-to-peer room via Trystero) ----------
+// An invite link carries the room in the part after "#" (never sent to any server):
+//   …/pocitadlo-piv/#stul=<roomId>.<password>
+// Phones find each other through public Nostr relays (only an encrypted handshake goes there),
+// then talk directly over WebRTC. Each phone shares only a small summary of its own session.
+// Nothing is stored centrally: people are visible while their app is open; the last known state of
+// everyone is cached here so the card doesn't empty out when a phone goes to sleep.
+const RKEY = 'beerCounter.room', PKEY = 'beerCounter.roomPeers', NKEY = 'beerCounter.name';
+const APP_ID = 'pocitadlo-piv/table-v1';
+let roomCfg = null;           // { id, key }
+try { roomCfg = JSON.parse(localStorage.getItem(RKEY)); } catch (e) {}
+let myName = '';
+try { myName = localStorage.getItem(NKEY) || ''; } catch (e) {}
+let peers = {};               // userId -> { ...shared, online, seen }
+try { peers = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) {}
+let room = null, myState = null, myUserId = null, roomStatus = '', joining = null;
+
+const ALPH = 'abcdefghjkmnpqrstuvwxyz23456789';
+const randId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ALPH[b % ALPH.length]).join('');
+const roomLink = () => location.origin + location.pathname + '#stul=' + roomCfg.id + '.' + roomCfg.key;
+const lidi = n => pl(n, 'člověk', 'lidé', 'lidí');
+function savePeers() { try { localStorage.setItem(PKEY, JSON.stringify(peers)); } catch (e) {} }
+
+// What this phone shares: a small summary, not the full session
+function myShare() {
+  if (!state.active) return { v: 1, name: myName || 'Anonym', active: false, upd: Date.now() };
+  const b = sorted();
+  return { v: 1, name: myName || 'Anonym', active: true, n: b.length, cur: state.cur, start: sessionStart(),
+           end: state.end ?? null, lastEnd: b.length ? b[b.length - 1].e : null,
+           pees: (state.pees || []).length, upd: Date.now() };
+}
+// Reject anything odd coming from other phones
+const okNum = v => v == null || (typeof v === 'number' && isFinite(v));
+function validShare(s) {
+  return s && typeof s === 'object' && typeof s.name === 'string' && s.name.length <= 40 && typeof s.active === 'boolean' &&
+    ['n', 'cur', 'start', 'end', 'lastEnd', 'pees', 'upd'].every(k => okNum(s[k])) && (s.n == null || (s.n >= 0 && s.n < 1000));
+}
+
+async function roomConnect() {
+  if (!roomCfg || room || joining) return;
+  roomStatus = 'připojuji…'; renderTable();
+  joining = (async () => {
+    try {
+      const { joinRoom } = await import('./trystero.js');
+      const r = joinRoom({ appId: APP_ID, password: roomCfg.key, maxUsers: 30 }, roomCfg.id);
+      room = r;
+      myState = r.makeUserState('beer', null, { maxBytes: 2000, validate: (v, ctx) => v == null || ctx.self || validShare(v) });
+      myState.onChange((v, ctx) => {
+        if (ctx.self) return;
+        if (ctx.removed || v == null) { if (peers[ctx.userId]) { peers[ctx.userId].online = false; } }
+        else peers[ctx.userId] = { ...v, online: ctx.online !== false, seen: Date.now() };
+        savePeers(); renderTable();
+      }, { replay: true });
+      r.onUserJoin(({ userId }) => { if (peers[userId]) peers[userId].online = true; roomPush(); renderTable(); });
+      r.onUserLeave(({ userId }) => { if (peers[userId]) { peers[userId].online = false; peers[userId].seen = Date.now(); savePeers(); } renderTable(); });
+      r.onError(err => { roomStatus = err && err.code === 'room-full' ? 'stůl je plný' : 'potíže s připojením'; renderTable(); });
+      r.getSelf().then(s => { myUserId = s.userId; delete peers[myUserId]; renderTable(); }).catch(() => {});
+      roomStatus = '';
+      roomPush();
+    } catch (e) {
+      room = null; myState = null;
+      roomStatus = navigator.onLine === false ? 'offline' : 'nepodařilo se připojit';
+    } finally { joining = null; renderTable(); }
+  })();
+  return joining;
+}
+async function roomDisconnect() {
+  const r = room; room = null; myState = null;
+  if (r) { try { await r.leave(); } catch (e) {} }
+}
+function roomPush() { if (myState) myState.set(myShare()).catch(() => {}); }
+
+function joinTable(id, key) {
+  roomDisconnect();
+  if (!roomCfg || roomCfg.id !== id) { peers = {}; savePeers(); }
+  roomCfg = { id, key };
+  try { localStorage.setItem(RKEY, JSON.stringify(roomCfg)); } catch (e) {}
+  roomConnect();
+  renderTable();
+}
+function leaveTable() {
+  roomDisconnect();
+  roomCfg = null; peers = {};
+  try { localStorage.removeItem(RKEY); localStorage.removeItem(PKEY); } catch (e) {}
+  renderTable();
+}
+
+// Live numbers for one person's summary
+function personLine(s, isMe) {
+  const now = s.end != null ? s.end : Date.now();
+  if (!s.active) return { n: 0, txt: 'zatím bez sezení', bph: null, rule: null };
+  const n = s.n || 0, ms = s.start != null ? Math.max(0, now - s.start) : 0;
+  let txt;
+  if (s.end != null) txt = `🏁 sezení ukončeno (${clock(s.end)})`;
+  else if (s.cur != null) txt = `🍺 pije #${n + 1} · ${fmt(now - s.cur)}`;
+  else if (n) txt = `🫗 pauza ${fmt(now - s.lastEnd)}`;
+  else txt = `⏳ čeká na první pivo · ${fmt(ms)}`;
+  // Pace only after 15 minutes; earlier it would show silly numbers like 120 beers/hour
+  return { n, txt, bph: ms >= 15 * 60000 ? n / (ms / 3600000) : null, rule: s.start != null ? ruleCheck(n, ms) : null };
+}
+
+function renderTable() {
+  const card = $('tableCard');
+  // The card lives in the main view while a session runs, otherwise on the start screen
+  const home = state.active ? $('mainView') : $('startView');
+  if (card.parentElement !== home) {
+    if (state.active) home.insertBefore(card, $('peeCard')); else home.insertBefore(card, home.querySelector('.room-open'));
+  }
+  card.classList.toggle('hidden', !roomCfg);
+  $('roomOpenMain').classList.toggle('hidden', !!roomCfg);
+  document.querySelectorAll('#startView .room-open').forEach(b => b.classList.toggle('hidden', !!roomCfg));
+  if (!roomCfg) return;
+
+  const DAY = 24 * 3600000, people = [{ ...myShare(), me: true, online: true }];
+  Object.entries(peers).forEach(([id, p]) => { if (id !== myUserId && Date.now() - (p.seen || 0) < DAY) people.push(p); });
+  const online = people.filter(p => !p.me && p.online).length;
+  $('tbStatus').innerHTML = roomStatus ? esc(roomStatus)
+    : !room ? 'odpojeno'
+    : `<span class="dot ${online ? 'on' : ''}"></span>${online ? `${online + 1} ${lidi(online + 1)} online` : 'čekám na ostatní…'}`;
+
+  const rows = people.map(p => ({ p, l: personLine(p) }))
+    .sort((a, c) => c.l.n - a.l.n || (a.p.me ? -1 : c.p.me ? 1 : 0));
+  const medal = ['🥇', '🥈', '🥉'];
+  $('tbList').innerHTML = rows.map(({ p, l }, i) => {
+    const r = l.rule, rb = !r ? '' : `<span class="badge" style="background:#1a1206;color:${RULE_COL[r.state]}">📐 ${r.state === 'match' ? '✓' : (r.diff > 0 ? '+' : '−') + dec(Math.abs(r.diff))}</span>`;
+    const extra = [l.bph != null && p.active ? dec(l.bph, 1) + ' piv/h' : null, p.pees ? `🚽 ${p.pees}` : null,
+                   !p.me && !p.online ? 'offline, naposledy ' + clock(p.seen || p.upd) : null].filter(Boolean).join(' · ');
+    return `<li class="${p.me ? 'me' : ''} ${!p.me && !p.online ? 'off' : ''}">
+      <span class="rk">${l.n && i < 3 ? medal[i] : ''}</span>
+      <span class="t"><span class="nm">${esc(p.name)}${p.me ? ' (ty)' : ''}</span>${rb}
+        <small>${esc(l.txt)}${extra ? ' · ' + esc(extra) : ''}</small></span>
+      <span class="cnt">${l.n}</span></li>`;
+  }).join('') + (people.length === 1 ? '<div class="empty" style="padding:6px">Zatím tu sedíš sám. Pozvi ostatní odkazem nebo QR kódem. 🍻</div>' : '');
+}
+
+// ----- Sheet: create / manage / join -----
+let rmMode = null, rmJoin = null;
+function loadQrLib() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+}
+function openRoomSheet(mode, join) {
+  rmMode = mode; rmJoin = join || null;
+  $('rmName').value = myName;
+  $('rmMsg').textContent = ''; $('rmMsg').style.color = '';
+  $('rmInvite').classList.toggle('hidden', mode !== 'manage');
+  $('rmLeave').classList.toggle('hidden', mode !== 'manage');
+  $('rmGo').classList.toggle('hidden', mode === 'manage');
+  if (mode === 'create') {
+    $('rmTitle').textContent = '👥 Stůl s přáteli';
+    $('rmText').textContent = 'Vytvoř stůl a pozvi kamarády. Uvidíte navzájem, kolik kdo vypil, kdo právě pije a kdo zaostává za pravidlem. ' +
+      'Každý si dál počítá sám u sebe — sdílí se jen souhrn a jen když máte aplikaci otevřenou.';
+    $('rmGo').textContent = 'Vytvořit stůl';
+  } else if (mode === 'join') {
+    $('rmTitle').textContent = '👥 Pozvánka ke stolu';
+    $('rmText').textContent = (roomCfg && roomCfg.id !== join.id ? 'Tím odejdeš od svého současného stolu. ' : '') +
+      'Přisedni a uvidíte navzájem svoje piva. Tvoje sezení zůstává jen u tebe, ostatní vidí jen souhrn.';
+    $('rmGo').textContent = 'Přisednout';
+  } else {
+    $('rmTitle').textContent = '👥 Tvůj stůl';
+    $('rmText').textContent = 'Odkaz platí, dokud stůl neopustíš. Kdo ho má, může přisednout — posílej ho jen kamarádům.';
+    const link = roomLink();
+    $('rmLink').value = link;
+    $('rmWa').href = 'https://wa.me/?text=' + encodeURIComponent('Přisedni si ke mně v Počítadle piv 🍻 ' + link);
+    $('rmShare').classList.toggle('hidden', !navigator.share);
+    $('rmQr').innerHTML = '';
+    loadQrLib().then(() => {
+      const q = qrcode(0, 'M'); q.addData(link); q.make();
+      $('rmQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    }).catch(() => { $('rmQr').textContent = 'QR kód se nepodařilo načíst.'; });
+  }
+  $('roomModal').classList.remove('hidden');
+}
+const closeRoomSheet = () => $('roomModal').classList.add('hidden');
+function takeName() {
+  const v = $('rmName').value.trim().slice(0, 20);
+  if (!v) { $('rmMsg').textContent = 'Napiš svoje jméno, ať tě ostatní poznají.'; $('rmName').focus(); return false; }
+  myName = v;
+  try { localStorage.setItem(NKEY, v); } catch (e) {}
+  return true;
+}
+document.querySelectorAll('.room-open').forEach(b => b.onclick = () => openRoomSheet(roomCfg ? 'manage' : 'create'));
+$('rmClose').onclick = closeRoomSheet;
+$('roomModal').onclick = e => { if (e.target.id === 'roomModal') closeRoomSheet(); };
+$('rmName').addEventListener('change', () => { if (rmMode === 'manage' && takeName()) { roomPush(); renderTable(); $('rmMsg').style.color = 'var(--green)'; $('rmMsg').textContent = 'Jméno uloženo ✓'; } });
+$('rmGo').onclick = () => {
+  if (!takeName()) return;
+  if (rmMode === 'join') { joinTable(rmJoin.id, rmJoin.key); closeRoomSheet(); toast('Sedíš u stolu 🍻'); }
+  else { joinTable(randId(10), randId(16)); openRoomSheet('manage'); }
+};
+$('rmLeave').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => { leaveTable(); closeRoomSheet(); toast('Stůl opuštěn'); });
+$('rmCopy').onclick = () => copyFrom($('rmLink'), $('rmMsg'));
+$('rmShare').onclick = () => {
+  navigator.share({ title: 'Počítadlo piv — stůl', text: 'Přisedni si ke mně v Počítadle piv 🍻', url: roomLink() })
+    .catch(e => { if (e.name !== 'AbortError') $('rmMsg').textContent = 'Sdílení tu nejde — použij Kopírovat.'; });
+};
+
+// Opened from an invite link?
+function checkInviteLink() {
+  const m = /[#&]stul=([a-z0-9]{6,32})\.([a-z0-9]{8,64})/.exec(location.hash);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (roomCfg && roomCfg.id === m[1]) { toast('U tohohle stolu už sedíš 🍻'); return; }
+  openRoomSheet('join', { id: m[1], key: m[2] });
+}
+window.addEventListener('hashchange', checkInviteLink);
+// Coming back to the app: reconnect if the connection was dropped while the phone slept
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !roomCfg) return;
+  if (!room) roomConnect();
+  else if (!Object.keys(room.getPeers()).length) roomDisconnect().then(roomConnect);
+  else roomPush();
+});
+window.addEventListener('online', () => { if (roomCfg && !room) roomConnect(); });
+
 // ---------- End / resume session ----------
 function lastActivity() {
   const ends = state.beers.map(x => x.e);
@@ -2047,8 +2312,10 @@ $('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazán
 });
 
 $('startTime').value = toHM(Date.now());
-render(); renderList(); renderCharts();
-setInterval(render, 1000);
+render(); renderList(); renderCharts(); renderTable();
+setInterval(() => { render(); if (roomCfg) renderTable(); }, 1000);
+if (roomCfg) roomConnect();
+checkInviteLink();
 
 // ---------- Installable app (PWA) ----------
 // Works when the app is served from its own https site (with manifest.webmanifest and sw.js beside it).

@@ -16,7 +16,9 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v2`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v3`) whenever you change cached files.** |
+| `trystero.js` | Trystero 0.27.0 (MIT) bundled to one ESM file with esbuild (Nostr signaling). Loaded with `import()` only when the user is at a table. Rebuild: `npm i trystero esbuild`, entry `export { joinRoom } from 'trystero'`, `esbuild --bundle --format=esm --minify`. |
+| `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
 | `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
 
@@ -60,6 +62,17 @@ All files sit at the repo root on purpose (easy upload from a phone, no `icons/`
   session" bar chart (last 30, amber = rule met), and a list grouped by month (newest first). Tap a session →
   detail (stats, timeline, beers) with "Smazat z historie" (tapTwice + undo). An ended but not yet saved
   current session is shown as "aktuální". "Smazat sezení" still deletes without saving.
+- **Table with friends (👥 Stůl s přáteli):** peer-to-peer room via Trystero, no backend. "Vytvořit stůl" makes
+  a random room id + password; invite link `…/#stul=<id>.<password>` (the `#` part never reaches a server),
+  shown as link, QR code, share / WhatsApp / copy. Opening the link shows a join sheet (name). Each phone shares
+  only a summary through `makeUserState('beer')`: name, count, current beer start, session start/end, last
+  finish, toilet count. The "U stolu" card (main view above the toilet card, or on the start screen) is a
+  leaderboard with what everyone is doing, pace (after 15 min) and pub-rule badge. Others' last state is cached
+  in `localStorage['beerCounter.roomPeers']` and shown as "offline, naposledy …" when they drop out. Reconnects
+  on `visibilitychange` / `online`. Data from others is validated and HTML-escaped. Only works while apps are
+  open; some strict mobile networks may need a TURN server (`turnConfig`) — not configured.
+  Testing locally: open the app on `localhost:PORT` and the invite link on `127.0.0.1:PORT` (different origin =
+  different identity and storage); tabs on the same origin share one Trystero user id.
 - **Export / Import:** JSON backup (copy / download / share file), "copy as table" CSV for Czech Excel
   (semicolons, decimal comma), import by paste or file (no `accept` filter — phones mislabel .json),
   imports immediately after picking a valid file.
@@ -85,6 +98,7 @@ state = {
 archive = [{ start: ms, end: ms, beers: [{ s, e }], pees: [ms] }]
 ```
 
+- Table: `beerCounter.room` = `{ id, key }`, `beerCounter.name`, `beerCounter.roomPeers` = `{ userId: summary + online, seen }`.
 - Undo snapshots (`snapshot()`) hold `{ state, archive }`.
 - Export JSON includes `history`; import merges it (dedupe by start + end) and archives the replaced
   session first if it was ended. Old exports without `history` still import.
@@ -101,7 +115,7 @@ settings + `bacModel` (Widmark) → `render()` (runs every second) → `renderLi
 (+ `renderSober()`; every 15 s and on change) → validation (`checkBeer`, `checkCurStart`, `checkPee`) →
 toast/undo (`act(msg, fn)` snapshots state first) → `tapTwice` confirmation → time sheet (`openTimeModal`,
 `resolveModalTimes`, day hints) → actions → toilet → share (`sessionStats`, `shareSummary`, `drawReportCard`)
-→ `saveFile` → export/import → history (`archiveCurrent`, `sessSummary`, `renderHistory`, `renderHistDetail`) → end/resume → PWA (service worker registration, install button).
+→ `saveFile` → export/import → history (`archiveCurrent`, `sessSummary`, `renderHistory`, `renderHistDetail`) → table (`roomConnect`, `myShare`, `renderTable`, `openRoomSheet`, `checkInviteLink`) → end/resume → PWA (service worker registration, install button).
 
 ## Decisions & gotchas (learned the hard way)
 
