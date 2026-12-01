@@ -192,6 +192,11 @@
   .menu .mi small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 3px; }
   .start-links { margin: 18px 0 10px; }
   .start-links .sec { padding: 12px 6px; font-size: 14px; }
+  /* QR scanner */
+  .scanbox { position: relative; width: 100%; aspect-ratio: 1; max-height: 60vh; background: #000; border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+  .scanbox video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scanbox .frame { position: absolute; inset: 18%; border: 3px solid var(--amber2); border-radius: 18px; box-shadow: 0 0 0 999px #0007; }
+  .scan-btn { width: 100%; margin-bottom: 10px; padding: 12px; color: var(--amber2); }
 </style>
 </head>
 <body>
@@ -211,8 +216,8 @@
   <p>Už jsi nějaká měl? Spusť sezení a přidej je v záložce <b>Piva</b>.</p>
   <div class="row-btns start-links">
     <button class="sec room-open">👥 Stůl</button>
+    <button class="sec scan-open">📷 Skenovat</button>
     <button class="sec hist-open">📚 Historie</button>
-    <button class="sec data-open">💾 Import</button>
   </div>
   <button class="sec install-btn hidden" style="width:100%">📲 Nainstalovat aplikaci</button>
 </section>
@@ -404,7 +409,6 @@
     <button class="mi room-open" id="roomOpenMain">👥 Stůl s přáteli<small>uvidíte navzájem svoje piva</small></button>
     <button class="mi hist-open">📚 Historie a statistiky<small>předchozí sezení a rekordy</small></button>
     <button class="mi set-open">⚙️ Nastavení<small>váha, pohlaví, druh piva (pro odhad promile)</small></button>
-    <button class="mi data-open">💾 Export / Import<small>záloha, přenos do jiného telefonu, tabulka</small></button>
     <button class="mi install-btn hidden">📲 Nainstalovat aplikaci<small>ikona na ploše, funguje i offline</small></button>
   </div>
   <div class="row-btns" style="margin-top:14px">
@@ -477,42 +481,6 @@
   </div>
 </div>
 
-<!-- File input for import: no "accept" filter, because phones often don't label .json files
-     correctly and would grey them out. Visually hidden but not display:none (some browsers
-     refuse to open a picker for a display:none input). -->
-<input type="file" id="importFile" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0">
-
-<!-- Export / import sheet -->
-<div class="modal hidden" id="dataModal">
-  <div class="sheet" style="max-height:94vh;overflow-y:auto">
-    <h3>💾 Export / Import</h3>
-
-    <div id="exportBox">
-      <p><b>Export</b> — záloha tohoto sezení i celé historie. Zkopíruj si ji na bezpečné místo (poznámky, chat sám se sebou),
-         nebo ji přenes do jiného prohlížeče a tam importuj.</p>
-      <textarea id="exportText" class="datatext" rows="5" readonly></textarea>
-      <div class="share-grid">
-        <button class="sec" id="exCopy">📋 Kopírovat</button>
-        <button class="sec" id="exDl">⬇ Stáhnout soubor</button>
-        <button class="sec" id="exShare">📤 Sdílet soubor</button>
-        <button class="sec" id="exCsv">📊 Kopírovat jako tabulku (CSV)</button>
-      </div>
-      <div class="err" id="exMsg" style="color:var(--green)"></div>
-    </div>
-
-    <p style="margin-top:6px"><b>Import</b> — vlož exportovaný text nebo vyber soubor .json.
-       <b>Nahradí</b> aktuální sezení (ukončené se nejdřív uloží do historie), historii doplní. Dá se vrátit.</p>
-    <textarea id="importText" class="datatext" rows="4" placeholder="Sem vlož exportovaný text…"></textarea>
-    <div class="share-grid">
-      <button class="sec" id="importPick">📂 Vybrat soubor</button>
-      <button class="ok" id="imDo" style="grid-column:auto;padding:12px">⬆ Importovat</button>
-    </div>
-    <div class="err" id="imMsg"></div>
-
-    <div class="row-btns" style="margin-top:4px"><button class="sec" id="dataClose">Zavřít</button></div>
-  </div>
-</div>
-
 <!-- Table with friends: create / manage / join -->
 <div class="modal hidden" id="roomModal">
   <div class="sheet" style="max-height:94vh;overflow-y:auto">
@@ -529,12 +497,24 @@
         <a class="sec" id="rmWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:12px">WhatsApp</a>
       </div>
     </div>
+    <button class="sec scan-btn scan-open" id="rmScan">📷 Naskenovat pozvánku od kamaráda</button>
     <div class="err" id="rmMsg"></div>
     <div class="row-btns">
       <button class="sec" id="rmClose">Zavřít</button>
       <button class="ok" id="rmGo"></button>
     </div>
     <button class="sec danger hidden" id="rmLeave" style="width:100%;margin-top:10px">Odejít od stolu</button>
+  </div>
+</div>
+
+<!-- QR scanner for table invites -->
+<div class="modal hidden" id="scanModal" style="z-index:12">
+  <div class="sheet">
+    <h3>📷 Naskenovat pozvánku</h3>
+    <p>Namiř fotoaparát na QR kód stolu na telefonu kamaráda.</p>
+    <div class="scanbox"><video id="scanVideo" playsinline muted autoplay></video><div class="frame"></div></div>
+    <div class="err" id="scanMsg"></div>
+    <div class="row-btns"><button class="sec" id="scanClose">Zavřít</button></div>
   </div>
 </div>
 
@@ -1730,52 +1710,6 @@ $('shImg').onclick = () => {
 };
 $('imgClose').onclick = () => $('imgModal').classList.add('hidden');
 
-// ---------- Export / import ----------
-function exportJSON() {
-  return JSON.stringify({ app: 'beer-counter', version: 2, exportedAt: new Date().toISOString(), state, history: archive }, null, 0);
-}
-function exportCSV() {
-  // Czech Excel expects semicolons and a decimal comma
-  const rows = [['typ', 'číslo', 'začátek', 'konec', 'minuty']];
-  const iso = t => new Date(t).toLocaleString('cs-CZ');
-  if (sessionStart() != null) rows.push(['sezení', '', iso(sessionStart()), isEnded() ? iso(state.end) : '', '']);
-  sorted().forEach((x, i) => rows.push(['pivo', i + 1, iso(x.s), iso(x.e), dec((x.e - x.s) / 60000)]));
-  if (state.cur != null) rows.push(['pivo (v ruce)', state.beers.length + 1, iso(state.cur), '', '']);
-  (state.pees || []).slice().sort((a, b) => a - b).forEach((p, i) => rows.push(['záchod', i + 1, iso(p), '', '']));
-  return rows.map(r => r.map(v => /[";\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(';')).join('\n');
-}
-// Validate imported data; returns a clean state or throws a readable error
-function parseImport(text) {
-  let o;
-  try { o = JSON.parse(text.trim()); } catch (e) { throw new Error('Tohle není platný exportovaný text.'); }
-  const st = o && o.state ? o.state : o;
-  if (!st || !Array.isArray(st.beers)) throw new Error('Nejsou v tom žádná data o pivech.');
-  const num = v => typeof v === 'number' && isFinite(v);
-  const beers = st.beers.filter(x => x && num(x.s) && num(x.e) && x.e > x.s).map(x => ({ s: x.s, e: x.e }));
-  const clean = {
-    active: true,
-    start: num(st.start) ? st.start : null,
-    cur: num(st.cur) ? st.cur : null,
-    end: num(st.end) ? st.end : null,
-    beers,
-    pees: Array.isArray(st.pees) ? st.pees.filter(num) : [],
-  };
-  const history = Array.isArray(o && o.history) ? o.history.map(cleanArchived).filter(Boolean) : [];
-  if (!beers.length && clean.cur == null && clean.start == null) {
-    if (history.length) return { state: null, history };     // a backup with history only
-    throw new Error('Sezení v tom je prázdné.');
-  }
-  if (clean.end != null) clean.cur = null;
-  return { state: clean, history };
-}
-// One archived session from imported data, or null when it is unusable
-function cleanArchived(x) {
-  const num = v => typeof v === 'number' && isFinite(v);
-  if (!x || !num(x.start) || !num(x.end) || !Array.isArray(x.beers)) return null;
-  const beers = x.beers.filter(v => v && num(v.s) && num(v.e) && v.e > v.s).map(v => ({ s: v.s, e: v.e }));
-  if (!beers.length) return null;
-  return { start: x.start, end: x.end, beers, pees: Array.isArray(x.pees) ? x.pees.filter(num) : [] };
-}
 // Add sessions to the history, skipping ones that are already there (same start and end)
 function mergeArchive(list) {
   const have = new Set(archive.map(x => x.start + '|' + x.end));
@@ -1791,91 +1725,6 @@ function copyFrom(ta, msgEl) {
   if (!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => msgEl.textContent = 'Zkopírováno ✓').catch(() => {});
   msgEl.textContent = ok ? 'Zkopírováno ✓' : 'Text je označený — podrž na něm prst a zvol Kopírovat.';
 }
-const fileName = ext => 'pivni-sezeni-' + new Date(sessionStart() || Date.now()).toISOString().slice(0, 10) + '.' + ext;
-
-document.querySelectorAll('.data-open').forEach(btn => btn.onclick = () => {
-  const has = state.active || archive.length > 0;
-  $('exportBox').classList.toggle('hidden', !has);
-  if (has) $('exportText').value = exportJSON();
-  $('exMsg').textContent = ''; $('imMsg').textContent = ''; $('importText').value = '';
-  let canFile = false;
-  try { canFile = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] })); } catch (e) {}
-  $('exShare').classList.toggle('hidden', !canFile);
-  $('dataModal').classList.remove('hidden');
-});
-$('dataClose').onclick = () => $('dataModal').classList.add('hidden');
-$('dataModal').onclick = e => { if (e.target.id === 'dataModal') $('dataModal').classList.add('hidden'); };
-
-$('exCopy').onclick = () => copyFrom($('exportText'), $('exMsg'));
-$('exCsv').onclick = () => {
-  const ta = $('exportText'), json = ta.value;
-  ta.value = exportCSV(); copyFrom(ta, $('exMsg'));
-  $('exMsg').textContent += ' (tabulka — vlož do Excelu / Google Tabulek)';
-  setTimeout(() => { ta.value = json; }, 4000);
-};
-$('exDl').onclick = () => {
-  saveFile(fileName('json'), $('exportText').value, 'application/json', $('exMsg'));
-};
-$('exShare').onclick = () => {
-  const f = new File([$('exportText').value], fileName('json'), { type: 'application/json' });
-  navigator.share({ files: [f], title: 'Záloha pivního sezení' })
-    .catch(e => { if (e.name !== 'AbortError') $('exMsg').textContent = 'Sdílení tu bylo zablokované — použij radši Kopírovat.'; });
-};
-
-$('importPick').onclick = () => {
-  $('imMsg').style.color = ''; $('imMsg').textContent = '';
-  const inp = $('importFile');
-  inp.value = '';
-  try { inp.click(); }
-  catch (e) { $('imMsg').textContent = 'Tenhle prohlížeč neumí otevřít soubory — otevři text souboru a vlož ho sem.'; }
-};
-let lastPicked = null;
-function onImportFile(e) {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  // "change" and "input" can both fire for one pick — handle each file once
-  const key = f.name + '|' + f.size + '|' + f.lastModified;
-  if (key === lastPicked) return;
-  lastPicked = key;
-  setTimeout(() => { lastPicked = null; }, 1500);
-  const show = (t, ok) => { $('imMsg').style.color = ok ? 'var(--green)' : ''; $('imMsg').textContent = t; };
-  show(`Načítám ${f.name}…`, true);
-  const done = text => {
-    $('importText').value = text;
-    try { parseImport(text); } catch (err) { show(`${f.name}: ${err.message}`); return; }
-    doImport();                      // valid → import right away (UNDO is available)
-  };
-  // Newer API first, FileReader as fallback for older phones
-  if (f.text) f.text().then(done).catch(() => readOld());
-  else readOld();
-  function readOld() {
-    const r = new FileReader();
-    r.onload = () => done(String(r.result));
-    r.onerror = () => show('Soubor se nepodařilo přečíst. Otevři ho, zkopíruj text a vlož ho nahoru.');
-    r.readAsText(f);
-  }
-}
-$('importFile').addEventListener('change', onImportFile);
-$('importFile').addEventListener('input', onImportFile);   // some mobile browsers fire only one of these
-function doImport() {
-  let imp;
-  try { imp = parseImport($('importText').value); }
-  catch (err) { $('imMsg').style.color = ''; $('imMsg').textContent = err.message; return; }
-  $('dataModal').classList.add('hidden');
-  const hs = imp.history.length;
-  const msg = (imp.state ? `Importováno: ${imp.state.beers.length} ${piv(imp.state.beers.length)}` : 'Importována historie')
-            + (hs ? ` + ${hs} ${pl(hs, 'sezení', 'sezení', 'sezení')} v historii` : '');
-  if (imp.state) showTab('now');
-  act(msg, () => {
-    mergeArchive(imp.history);
-    if (imp.state) {
-      // The session being replaced goes to the history first, if it was finished
-      if (canArchive()) archiveCurrent();
-      state = imp.state;
-    }
-  });
-  window.scrollTo({ top: 0 });
-}
-$('imDo').onclick = () => doImport();
 
 // ---------- Settings sheet ----------
 document.querySelectorAll('.set-open').forEach(b => b.onclick = () => {
@@ -2297,10 +2146,12 @@ function renderTable() {
 
 // ----- Sheet: create / manage / join -----
 let rmMode = null, rmJoin = null;
-function loadQrLib() {
-  if (window.qrcode) return Promise.resolve();
-  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'qrcode.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+// Load a bundled library on first use (kept out of the initial page load)
+function loadScript(src, globalName) {
+  if (window[globalName]) return Promise.resolve();
+  return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
 }
+const loadQrLib = () => loadScript('qrcode.js', 'qrcode');
 function openRoomSheet(mode, join) {
   rmMode = mode; rmJoin = join || null;
   $('rmName').value = myName;
@@ -2308,6 +2159,7 @@ function openRoomSheet(mode, join) {
   $('rmInvite').classList.toggle('hidden', mode !== 'manage');
   $('rmLeave').classList.toggle('hidden', mode !== 'manage');
   $('rmGo').classList.toggle('hidden', mode === 'manage');
+  $('rmScan').classList.toggle('hidden', mode === 'join');
   if (mode === 'create') {
     $('rmTitle').textContent = '👥 Stůl s přáteli';
     $('rmText').textContent = 'Vytvoř stůl a pozvi kamarády. Uvidíte navzájem, kolik kdo vypil, kdo právě pije a kdo zaostává za pravidlem. ' +
@@ -2317,7 +2169,10 @@ function openRoomSheet(mode, join) {
   } else if (mode === 'join') {
     $('rmTitle').textContent = '👥 Pozvánka ke stolu';
     $('rmText').textContent = (roomCfg && roomCfg.id !== join.id ? 'Tím odejdeš od svého současného stolu. ' : '') +
-      'Přisedni a uvidíte navzájem svoje piva. Tvoje sezení zůstává jen u tebe, ostatní vidí jen souhrn.';
+      'Přisedni a uvidíte navzájem svoje piva. Tvoje sezení zůstává jen u tebe, ostatní vidí jen souhrn.' +
+      // iPhone: a scanned link opens in Safari, whose data is separate from the app on the home screen
+      (isIOS && !isStandalone() ? ' 📲 Máš Počítadlo piv na ploše? Pak radši otevři aplikaci a naskenuj kód v ní ' +
+        '(👥 Stůl → 📷) — Safari a aplikace na ploše mají na iPhonu oddělená data.' : '');
     $('rmGo').textContent = 'Přisednout';
   } else {
     $('rmTitle').textContent = '👥 Tvůj stůl';
@@ -2359,13 +2214,87 @@ $('rmShare').onclick = () => {
 };
 
 // Opened from an invite link?
-function checkInviteLink() {
-  const m = /[#&]stul=([a-z0-9]{6,32})\.([a-z0-9]{8,64})/.exec(location.hash);
-  if (!m) return;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  if (roomCfg && roomCfg.id === m[1]) { toast('U tohohle stolu už sedíš 🍻'); return; }
-  openRoomSheet('join', { id: m[1], key: m[2] });
+const parseInvite = text => { const m = /[#&]stul=([a-z0-9]{6,32})\.([a-z0-9]{8,64})/.exec(text || ''); return m ? { id: m[1], key: m[2] } : null; };
+function offerJoin(inv) {
+  if (roomCfg && roomCfg.id === inv.id) { closeRoomSheet(); toast('U tohohle stolu už sedíš 🍻'); return; }
+  openRoomSheet('join', inv);
 }
+function checkInviteLink() {
+  const inv = parseInvite(location.hash);
+  if (!inv) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  offerJoin(inv);
+}
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+// ----- In-app QR scanner -----
+// Uses the browser's built-in BarcodeDetector where it exists (Android Chrome), otherwise the bundled
+// jsQR decoder (iPhone). Scanning inside the app matters on iPhone: the Camera app always opens links in
+// Safari, whose storage is separate from the app installed on the home screen.
+let scanStream = null, scanTimer = null, scanBusy = false, detector = null;
+async function openScanner() {
+  $('scanMsg').textContent = '';
+  $('scanModal').classList.remove('hidden');
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('scanMsg').textContent = 'Tenhle prohlížeč neumí použít fotoaparát.'; return; }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (e) {
+    $('scanMsg').textContent = e && e.name === 'NotAllowedError'
+      ? 'Přístup k fotoaparátu je zakázaný — povol ho v nastavení telefonu / prohlížeče.' : 'Fotoaparát se nepodařilo spustit.';
+    return;
+  }
+  if ($('scanModal').classList.contains('hidden')) { stopScanner(); return; }   // closed while waiting for permission
+  const v = $('scanVideo');
+  v.srcObject = scanStream;
+  try { await v.play(); } catch (e) {}
+  if (!detector && 'BarcodeDetector' in window) {
+    try { if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+  }
+  if (!detector) {
+    try { await loadScript('jsqr.js', 'jsQR'); } catch (e) { $('scanMsg').textContent = 'Čtečku QR kódů se nepodařilo načíst.'; return; }
+  }
+  scanTimer = setInterval(scanFrame, 250);
+}
+const scanCanvas = document.createElement('canvas');
+async function scanFrame() {
+  const v = $('scanVideo');
+  if (scanBusy || !scanStream || v.readyState < 2) return;
+  scanBusy = true;
+  try {
+    let text = null;
+    if (detector) {
+      const codes = await detector.detect(v);
+      text = codes.length ? codes[0].rawValue : null;
+    } else {
+      const scale = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+      const w = scanCanvas.width = Math.round(v.videoWidth * scale), h = scanCanvas.height = Math.round(v.videoHeight * scale);
+      const g = scanCanvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(v, 0, 0, w, h);
+      const r = window.jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+      text = r ? r.data : null;
+    }
+    if (text) onScanned(text);
+  } catch (e) {}
+  scanBusy = false;
+}
+function onScanned(text) {
+  const inv = parseInvite(text);
+  if (!inv) { $('scanMsg').textContent = 'Tohle není pozvánka ke stolu z Počítadla piv.'; return; }
+  vibrate(40);
+  stopScanner();
+  offerJoin(inv);
+}
+function stopScanner() {
+  clearInterval(scanTimer); scanTimer = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $('scanVideo').srcObject = null;
+  $('scanModal').classList.add('hidden');
+}
+document.querySelectorAll('.scan-open').forEach(b => b.onclick = openScanner);
+$('scanClose').onclick = stopScanner;
+$('scanModal').onclick = e => { if (e.target.id === 'scanModal') stopScanner(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && scanStream) stopScanner(); });
 window.addEventListener('hashchange', checkInviteLink);
 // Coming back to the app: reconnect if the connection was dropped while the phone slept
 document.addEventListener('visibilitychange', () => {

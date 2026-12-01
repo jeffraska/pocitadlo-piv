@@ -16,7 +16,8 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v5`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v6`) whenever you change cached files.** |
+| `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
 | `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
@@ -28,8 +29,8 @@ All files sit at the repo root on purpose (easy upload from a phone, no `icons/`
 **Layout:** the session screen is split into tabs with a bottom nav (`#tabs`, `showTab()`; panes are
 `#mainView .pane[data-pane]`): **Teď** = counter ring, main buttons, current beer, table card, toilet, pub rule,
 "Ukončit sezení" · **Statistiky** = stat tiles + all graphs · **Piva** = beer list, add earlier / delete last,
-edit arrival · **Více** = menu (share with wife, table with friends, history, settings, export/import, install)
-+ "Smazat sezení". The start screen keeps only the two start buttons plus a small Stůl / Historie / Import row.
+edit arrival · **Více** = menu (share with wife, table with friends, history, settings, install)
++ "Smazat sezení". The start screen keeps only the two start buttons plus a small Stůl / 📷 Skenovat / Historie row.
 Keep the Teď tab short — new features go to the other tabs unless they're needed while drinking.
 
 - **Session flow:** start screen → "🚶 Dorazil jsem, čekám na pivo" (arrived, waiting) or
@@ -87,9 +88,17 @@ Keep the Teď tab short — new features go to the other tabs unless they're nee
     validated and HTML-escaped; cached in `beerCounter.roomPeers`.
   - Testing locally: app on `localhost:PORT`, invite link on `127.0.0.1:PORT` (different storage = different
     person). Closing a test tab kills it harder than locking a phone — wait ~2 s after a tap before closing.
-- **Export / Import:** JSON backup (copy / download / share file), "copy as table" CSV for Czech Excel
-  (semicolons, decimal comma), import by paste or file (no `accept` filter — phones mislabel .json),
-  imports immediately after picking a valid file.
+- **Export / Import: removed on purpose** (owner's request, 2026-12). There is no backup or transfer of data
+  between browsers / phones any more; don't bring it back unless asked.
+- **In-app QR scanner (📷):** start screen row and the table sheet. Camera via `getUserMedia` (back camera),
+  decoded with the browser's `BarcodeDetector` when it supports `qr_code` (Android Chrome), else the bundled
+  `jsqr.js` (iPhone). Only invite links (`#stul=…`) are accepted; then the normal join sheet opens. Camera stops
+  on success, close, or when the app goes to the background. Why it exists: on iPhone a QR scanned with the
+  Camera app always opens in Safari, whose storage is separate from the home-screen app — so the join sheet
+  in Safari tells iPhone users to open the app and scan there instead.
+- **Opening links in the installed app:** manifest has `id`, `handle_links: "preferred"` and
+  `launch_handler.client_mode: ["navigate-existing", "auto"]`. Android Chrome (installed WebAPK) usually opens
+  in-scope links — including scanned invite links — in the app; iOS has no way to do this.
 - **PWA:** installable when served over https (GitHub Pages). Own "📲 Nainstalovat" button appears on
   `beforeinstallprompt`. iPhone: Safari → Sdílet → Přidat na plochu.
 
@@ -114,12 +123,10 @@ archive = [{ start: ms, end: ms, beers: [{ s, e }], pees: [ms] }]
 
 - Table: `beerCounter.room` = `{ id, key }`, `beerCounter.name`, `beerCounter.uid`, `beerCounter.roomPeers` = `{ uid: summary + seen }`.
 - Undo snapshots (`snapshot()`) hold `{ state, archive }`.
-- Export JSON includes `history`; import merges it (dedupe by start + end) and archives the replaced
-  session first if it was ended. Old exports without `history` still import.
 - `beerCounter.v1` (old: list of finish times) is migrated on load. Sessions saved without `start` get
   `start = first beer start` on load.
 - Each browser / origin has its own storage — moving between the local file, the artifact and GitHub Pages
-  needs Export → Import.
+  is not possible (export / import was removed).
 
 ## Code map (inside `index.html` `<script>`)
 
@@ -129,7 +136,7 @@ settings + `bacModel` (Widmark) → `render()` (runs every second) → `renderLi
 (+ `renderSober()`; every 15 s and on change) → validation (`checkBeer`, `checkCurStart`, `checkPee`) →
 toast/undo (`act(msg, fn)` snapshots state first) → `tapTwice` confirmation → time sheet (`openTimeModal`,
 `resolveModalTimes`, day hints) → actions → toilet → share (`sessionStats`, `shareSummary`, `drawReportCard`)
-→ `saveFile` → export/import → history (`archiveCurrent`, `sessSummary`, `renderHistory`, `renderHistDetail`) → table (`seal`/`unseal`, `roomConnect` (SSE), `publish`/`roomPush`, `myShare`, `renderTable`, `openRoomSheet`, `checkInviteLink`) → end/resume → PWA (service worker registration, install button).
+→ `saveFile` → history (`archiveCurrent`, `sessSummary`, `renderHistory`, `renderHistDetail`) → table (`seal`/`unseal`, `roomConnect` (SSE), `publish`/`roomPush`, `myShare`, `renderTable`, `openRoomSheet`, `checkInviteLink`, scanner `openScanner`/`scanFrame`/`onScanned`) → end/resume → PWA (service worker registration, install button).
 
 ## Decisions & gotchas (learned the hard way)
 
@@ -156,7 +163,7 @@ Playwright (`python3` + `playwright`, `locale='cs-CZ'`, `timezone_id='Europe/Pra
 `localStorage['beerCounter.v2']` with a session, reload, click through, assert texts, collect `pageerror`s,
 and screenshot at 375 px width. Worth adding as `tests/` if the app keeps growing. Key scenarios:
 waiting → first beer → break → next beer; end with/without counting the beer in hand; resume; add past beer
-(including around midnight); import/export round-trip; share text; report image draws in all states;
+(including around midnight); share text; report image draws in all states;
 PWA served from a sub-path (`/pocitadlo-piv/`) — manifest OK, service worker active, works offline.
 
 ## Deploying (GitHub Pages)
