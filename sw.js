@@ -1,10 +1,10 @@
 // Počítadlo piv — offline support.
 // The page itself is fetched from the network first (so updates arrive), with the cached copy as a fallback;
 // icons and the manifest come from the cache first.
-const CACHE = 'pocitadlo-piv-v4';
+const CACHE = 'pocitadlo-piv-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg',
                './icon-192.png', './icon-512.png', './maskable-512.png', './icon-180.png',
-               './trystero.js', './qrcode.js'];
+               './qrcode.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

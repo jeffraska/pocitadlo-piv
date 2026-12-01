@@ -295,7 +295,7 @@
     </div>
   </div>
 
-  <!-- Friends at the same table (peer-to-peer room); moved to the start screen when no session runs -->
+  <!-- Friends at the same table (encrypted messages via ntfy.sh); moved to the start screen when no session runs -->
   <div class="current hidden" id="tableCard">
     <div class="row">
       <span class="sub">👥 U stolu</span>
@@ -2101,26 +2101,33 @@ $('hdDel').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () =
   openHistory(-1);
 });
 
-// ---------- Table with friends (peer-to-peer room via Trystero) ----------
-// An invite link carries the room in the part after "#" (never sent to any server):
+// ---------- Table with friends (encrypted mailbox on ntfy.sh) ----------
+// An invite link carries the table in the part after "#" (never sent to any server):
 //   …/pocitadlo-piv/#stul=<roomId>.<password>
-// Phones find each other through public Nostr relays (only an encrypted handshake goes there),
-// then talk directly over WebRTC. Each phone shares only a small summary of its own session.
-// Nothing is stored centrally: people are visible while their app is open; the last known state of
-// everyone is cached here so the card doesn't empty out when a phone goes to sleep.
-const RKEY = 'beerCounter.room', PKEY = 'beerCounter.roomPeers', NKEY = 'beerCounter.name';
-const APP_ID = 'pocitadlo-piv/table-v1';
+// Every change is one small message to the table's ntfy.sh topic, encrypted in the browser
+// (AES-GCM, key derived from the password), so ntfy.sh only ever stores unreadable text.
+// ntfy.sh keeps messages for 12 h, so opening the app shows everyone's latest state even when their
+// phone has been locked the whole time (iPhones freeze web apps in the background).
+// Anonymous limit on ntfy.sh: 250 messages a day per IP address (people on one Wi-Fi share it), so
+// quick changes are grouped into one message and there is no background heartbeat.
+const RKEY = 'beerCounter.room', PKEY = 'beerCounter.roomPeers', NKEY = 'beerCounter.name', UKEY = 'beerCounter.uid';
+const NTFY = 'https://ntfy.sh/', KEEP = 12 * 3600000;
 let roomCfg = null;           // { id, key }
 try { roomCfg = JSON.parse(localStorage.getItem(RKEY)); } catch (e) {}
 let myName = '';
 try { myName = localStorage.getItem(NKEY) || ''; } catch (e) {}
-let peers = {};               // userId -> { ...shared, online, seen }
+let peers = {};               // uid -> { ...shared summary, seen: ms of their message }
 try { peers = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) {}
-let room = null, myState = null, myUserId = null, roomStatus = '', joining = null;
+let es = null, esOpen = false, lastMsgId = null, retryTimer = null, pushTimer = null, lastPush = 0;
+let roomStatus = '', sendErr = '', aesKey = null;
 
 const ALPH = 'abcdefghjkmnpqrstuvwxyz23456789';
 const randId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ALPH[b % ALPH.length]).join('');
+let myUid = null;             // random id of this phone (travels only inside the encrypted message)
+try { myUid = localStorage.getItem(UKEY); } catch (e) {}
+if (!myUid) { myUid = randId(12); try { localStorage.setItem(UKEY, myUid); } catch (e) {} }
 const roomLink = () => location.origin + location.pathname + '#stul=' + roomCfg.id + '.' + roomCfg.key;
+const topicUrl = () => NTFY + 'pocitadlo-piv-' + roomCfg.id;
 const lidi = n => pl(n, 'člověk', 'lidé', 'lidí');
 function savePeers() { try { localStorage.setItem(PKEY, JSON.stringify(peers)); } catch (e) {} }
 
@@ -2139,51 +2146,103 @@ function validShare(s) {
     ['n', 'cur', 'start', 'end', 'lastEnd', 'pees', 'upd'].every(k => okNum(s[k])) && (s.n == null || (s.n >= 0 && s.n < 1000));
 }
 
-async function roomConnect() {
-  if (!roomCfg || room || joining) return;
+// ----- Encryption (Web Crypto) -----
+const b64 = u8 => { let s = ''; u8.forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function roomKey() {
+  if (aesKey && aesKey.id === roomCfg.id) return aesKey.k;
+  const enc = new TextEncoder(), id = roomCfg.id;
+  const base = await crypto.subtle.importKey('raw', enc.encode(roomCfg.key), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('pocitadlo-piv/' + id), iterations: 100000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  aesKey = { id, k };
+  return k;
+}
+async function seal(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await roomKey(), new TextEncoder().encode(JSON.stringify(obj)));
+  return 'v1.' + b64(iv) + '.' + b64(new Uint8Array(ct));
+}
+async function unseal(text) {
+  const m = /^v1\.([A-Za-z0-9+/=]{16})\.([A-Za-z0-9+/=]{20,4000})$/.exec(text);
+  if (!m) return null;
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m[1]) }, await roomKey(), unb64(m[2]));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { return null; }          // wrong password or junk on the topic
+}
+
+// ----- Receiving: one live stream (SSE) that first replays the last 12 h -----
+function roomConnect() {
+  if (!roomCfg || es) return;
+  if (!window.EventSource || !(window.crypto && crypto.subtle)) { roomStatus = 'tenhle prohlížeč to neumí'; renderTable(); return; }
+  clearTimeout(retryTimer);
+  const src = new EventSource(topicUrl() + '/sse?since=' + encodeURIComponent(lastMsgId || '12h'));
+  es = src; esOpen = false;
   roomStatus = 'připojuji…'; renderTable();
-  joining = (async () => {
-    try {
-      const { joinRoom } = await import('./trystero.js');
-      const r = joinRoom({ appId: APP_ID, password: roomCfg.key, maxUsers: 30 }, roomCfg.id);
-      room = r;
-      myState = r.makeUserState('beer', null, { maxBytes: 2000, validate: (v, ctx) => v == null || ctx.self || validShare(v) });
-      myState.onChange((v, ctx) => {
-        if (ctx.self) return;
-        if (ctx.removed || v == null) { if (peers[ctx.userId]) { peers[ctx.userId].online = false; } }
-        else peers[ctx.userId] = { ...v, online: ctx.online !== false, seen: Date.now() };
-        savePeers(); renderTable();
-      }, { replay: true });
-      r.onUserJoin(({ userId }) => { if (peers[userId]) peers[userId].online = true; roomPush(); renderTable(); });
-      r.onUserLeave(({ userId }) => { if (peers[userId]) { peers[userId].online = false; peers[userId].seen = Date.now(); savePeers(); } renderTable(); });
-      r.onError(err => { roomStatus = err && err.code === 'room-full' ? 'stůl je plný' : 'potíže s připojením'; renderTable(); });
-      r.getSelf().then(s => { myUserId = s.userId; delete peers[myUserId]; renderTable(); }).catch(() => {});
-      roomStatus = '';
-      roomPush();
-    } catch (e) {
-      room = null; myState = null;
-      roomStatus = navigator.onLine === false ? 'offline' : 'nepodařilo se připojit';
-    } finally { joining = null; renderTable(); }
-  })();
-  return joining;
+  let chain = Promise.resolve();        // decrypt in arrival order
+  src.onopen = () => { if (es !== src) return; esOpen = true; roomStatus = ''; renderTable(); };
+  src.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (!m || m.event !== 'message' || typeof m.message !== 'string') return;
+    lastMsgId = m.id;
+    const room0 = roomCfg && roomCfg.id;
+    chain = chain.then(async () => {
+      const s = await unseal(m.message);
+      if (!s || !roomCfg || roomCfg.id !== room0 || typeof s.uid !== 'string' || s.uid === myUid) return;
+      if (s.left) delete peers[s.uid];
+      else if (validShare(s)) {
+        const old = peers[s.uid];
+        if (!old || (old.upd || 0) <= (s.upd || 0)) peers[s.uid] = { ...s, seen: m.time ? m.time * 1000 : Date.now() };
+      }
+      savePeers(); renderTable();
+    });
+  };
+  src.onerror = () => {
+    if (es !== src) return;
+    // EventSource would retry with the old "since"; reopen from the last message instead
+    src.close(); es = null; esOpen = false;
+    roomStatus = navigator.onLine === false ? 'offline' : 'spojení přerušeno, zkouším znovu…';
+    renderTable();
+    retryTimer = setTimeout(roomConnect, 5000);
+  };
 }
-async function roomDisconnect() {
-  const r = room; room = null; myState = null;
-  if (r) { try { await r.leave(); } catch (e) {} }
+function roomDisconnect() { clearTimeout(retryTimer); if (es) { es.close(); es = null; esOpen = false; } }
+
+// ----- Sending: changes are grouped for 1,5 s; sent at once when the app goes to the background -----
+async function publish(obj) {
+  if (!roomCfg) return false;
+  try {
+    const r = await fetch(topicUrl(), { method: 'POST', body: await seal({ ...obj, uid: myUid }), keepalive: true });
+    if (r.status === 429) { sendErr = 'denní limit zpráv ntfy.sh je vyčerpaný'; renderTable(); return false; }
+    if (!r.ok) throw new Error(r.status);
+    lastPush = Date.now(); sendErr = ''; renderTable();
+    return true;
+  } catch (e) { sendErr = 'nepodařilo se odeslat, zkusím to znovu'; renderTable(); return false; }
 }
-function roomPush() { if (myState) myState.set(myShare()).catch(() => {}); }
+function roomPush(now = false) {
+  if (!roomCfg) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { pushTimer = null; publish(myShare()); }, now ? 0 : 1500);
+}
+function flushPush() { if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; publish(myShare()); } }
 
 function joinTable(id, key) {
   roomDisconnect();
-  if (!roomCfg || roomCfg.id !== id) { peers = {}; savePeers(); }
+  if (!roomCfg || roomCfg.id !== id) { peers = {}; savePeers(); lastMsgId = null; }
   roomCfg = { id, key };
   try { localStorage.setItem(RKEY, JSON.stringify(roomCfg)); } catch (e) {}
   roomConnect();
+  roomPush(true);
   renderTable();
 }
 function leaveTable() {
+  clearTimeout(pushTimer); pushTimer = null;
   roomDisconnect();
-  roomCfg = null; peers = {};
+  // Lets the others drop you from their list. publish() reads the table and key synchronously,
+  // so forgetting the table right after the call is safe.
+  if (roomCfg) publish({ left: true });
+  roomCfg = null; peers = {}; lastMsgId = null; sendErr = '';
   try { localStorage.removeItem(RKEY); localStorage.removeItem(PKEY); } catch (e) {}
   renderTable();
 }
@@ -2213,21 +2272,22 @@ function renderTable() {
   document.querySelectorAll('#startView .room-open').forEach(b => b.classList.toggle('hidden', !!roomCfg));
   if (!roomCfg) return;
 
-  const DAY = 24 * 3600000, people = [{ ...myShare(), me: true, online: true }];
-  Object.entries(peers).forEach(([id, p]) => { if (id !== myUserId && Date.now() - (p.seen || 0) < DAY) people.push(p); });
-  const online = people.filter(p => !p.me && p.online).length;
-  $('tbStatus').innerHTML = roomStatus ? esc(roomStatus)
-    : !room ? 'odpojeno'
-    : `<span class="dot ${online ? 'on' : ''}"></span>${online ? `${online + 1} ${lidi(online + 1)} online` : 'čekám na ostatní…'}`;
+  const people = [{ ...myShare(), me: true }];
+  Object.entries(peers).forEach(([id, p]) => { if (id !== myUid && Date.now() - (p.seen || 0) < KEEP) people.push(p); });
+  const st = roomStatus || sendErr;
+  $('tbStatus').innerHTML = st ? esc(st)
+    : `<span class="dot ${esOpen ? 'on' : ''}"></span>${people.length} ${lidi(people.length)} u stolu`;
 
   const rows = people.map(p => ({ p, l: personLine(p) }))
     .sort((a, c) => c.l.n - a.l.n || (a.p.me ? -1 : c.p.me ? 1 : 0));
   const medal = ['🥇', '🥈', '🥉'];
   $('tbList').innerHTML = rows.map(({ p, l }, i) => {
     const r = l.rule, rb = !r ? '' : `<span class="badge" style="background:#1a1206;color:${RULE_COL[r.state]}">📐 ${r.state === 'match' ? '✓' : (r.diff > 0 ? '+' : '−') + dec(Math.abs(r.diff))}</span>`;
+    // How fresh the other person's data is (phones send only when something changes)
+    const age = p.me ? 0 : Date.now() - (p.seen || 0);
     const extra = [l.bph != null && p.active ? dec(l.bph, 1) + ' piv/h' : null, p.pees ? `🚽 ${p.pees}` : null,
-                   !p.me && !p.online ? 'offline, naposledy ' + clock(p.seen || p.upd) : null].filter(Boolean).join(' · ');
-    return `<li class="${p.me ? 'me' : ''} ${!p.me && !p.online ? 'off' : ''}">
+                   age > 5 * 60000 ? 'zpráva před ' + (age < 3600000 ? Math.round(age / 60000) + ' min' : hm(age)) : null].filter(Boolean).join(' · ');
+    return `<li class="${p.me ? 'me' : ''} ${age > 45 * 60000 ? 'off' : ''}">
       <span class="rk">${l.n && i < 3 ? medal[i] : ''}</span>
       <span class="t"><span class="nm">${esc(p.name)}${p.me ? ' (ty)' : ''}</span>${rb}
         <small>${esc(l.txt)}${extra ? ' · ' + esc(extra) : ''}</small></span>
@@ -2251,7 +2311,8 @@ function openRoomSheet(mode, join) {
   if (mode === 'create') {
     $('rmTitle').textContent = '👥 Stůl s přáteli';
     $('rmText').textContent = 'Vytvoř stůl a pozvi kamarády. Uvidíte navzájem, kolik kdo vypil, kdo právě pije a kdo zaostává za pravidlem. ' +
-      'Každý si dál počítá sám u sebe — sdílí se jen souhrn a jen když máte aplikaci otevřenou.';
+      'Každý si dál počítá sám u sebe. Sdílí se jen zašifrovaný souhrn přes službu ntfy.sh, která ho drží 12 hodin — ' +
+      'takže uvidíte aktuální stav i u těch, kdo mají telefon v kapse.';
     $('rmGo').textContent = 'Vytvořit stůl';
   } else if (mode === 'join') {
     $('rmTitle').textContent = '👥 Pozvánka ke stolu';
@@ -2284,7 +2345,7 @@ function takeName() {
 document.querySelectorAll('.room-open').forEach(b => b.onclick = () => openRoomSheet(roomCfg ? 'manage' : 'create'));
 $('rmClose').onclick = closeRoomSheet;
 $('roomModal').onclick = e => { if (e.target.id === 'roomModal') closeRoomSheet(); };
-$('rmName').addEventListener('change', () => { if (rmMode === 'manage' && takeName()) { roomPush(); renderTable(); $('rmMsg').style.color = 'var(--green)'; $('rmMsg').textContent = 'Jméno uloženo ✓'; } });
+$('rmName').addEventListener('change', () => { if (rmMode === 'manage' && takeName()) { roomPush(true); renderTable(); $('rmMsg').style.color = 'var(--green)'; $('rmMsg').textContent = 'Jméno uloženo ✓'; } });
 $('rmGo').onclick = () => {
   if (!takeName()) return;
   if (rmMode === 'join') { joinTable(rmJoin.id, rmJoin.key); closeRoomSheet(); toast('Sedíš u stolu 🍻'); }
@@ -2308,12 +2369,14 @@ function checkInviteLink() {
 window.addEventListener('hashchange', checkInviteLink);
 // Coming back to the app: reconnect if the connection was dropped while the phone slept
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !roomCfg) return;
-  if (!room) roomConnect();
-  else if (!Object.keys(room.getPeers()).length) roomDisconnect().then(roomConnect);
-  else roomPush();
+  if (!roomCfg) return;
+  if (document.hidden) { flushPush(); return; }           // a tap right before locking still gets out
+  // The stream died while the phone slept: reopen it from the last message we have
+  roomDisconnect(); roomConnect();
+  if (Date.now() - lastPush > 15 * 60000) roomPush(true); // lets the others see you're still here
 });
-window.addEventListener('online', () => { if (roomCfg && !room) roomConnect(); });
+window.addEventListener('pagehide', () => { if (roomCfg) flushPush(); });
+window.addEventListener('online', () => { if (roomCfg) { roomDisconnect(); roomConnect(); } });
 
 // ---------- End / resume session ----------
 function lastActivity() {
@@ -2372,7 +2435,7 @@ $('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazán
 $('startTime').value = toHM(Date.now());
 render(); renderList(); renderCharts(); renderTable();
 setInterval(() => { render(); if (roomCfg) renderTable(); }, 1000);
-if (roomCfg) roomConnect();
+if (roomCfg) { roomConnect(); roomPush(true); }   // opening the app re-sends the current state
 checkInviteLink();
 
 // ---------- Installable app (PWA) ----------
