@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (`pocitadlo-piv-v1`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v2`) whenever you change cached files.** |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
 | `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
 
@@ -54,6 +54,12 @@ All files sit at the repo root on purpose (easy upload from a phone, no `icons/`
 - **Share with wife** ("📤 Poslat manželce"): editable Czech summary text → native share, WhatsApp link,
   SMS, e-mail, copy; "Sdílet jako obrázek" draws a tall report card on a canvas (count ring, status line,
   10 stat tiles, toilet card, per-beer bars, timeline) and shares it, or shows it for long-press saving.
+- **History (📚 Historie a statistiky):** "🍺 Uložit a začít nové sezení" moves the ended session into the
+  history (undoable). The history sheet shows all-time tiles (beers total / per session, record, fastest beer,
+  avg per beer, best pace for sessions ≥ 1 h, avg / total time, pub rule met X× of N, toilet), a "beers per
+  session" bar chart (last 30, amber = rule met), and a list grouped by month (newest first). Tap a session →
+  detail (stats, timeline, beers) with "Smazat z historie" (tapTwice + undo). An ended but not yet saved
+  current session is shown as "aktuální". "Smazat sezení" still deletes without saving.
 - **Export / Import:** JSON backup (copy / download / share file), "copy as table" CSV for Czech Excel
   (semicolons, decimal comma), import by paste or file (no `accept` filter — phones mislabel .json),
   imports immediately after picking a valid file.
@@ -74,6 +80,14 @@ state = {
 }
 ```
 
+```js
+// localStorage['beerCounter.history'] — finished sessions, oldest first
+archive = [{ start: ms, end: ms, beers: [{ s, e }], pees: [ms] }]
+```
+
+- Undo snapshots (`snapshot()`) hold `{ state, archive }`.
+- Export JSON includes `history`; import merges it (dedupe by start + end) and archives the replaced
+  session first if it was ended. Old exports without `history` still import.
 - `beerCounter.v1` (old: list of finish times) is migrated on load. Sessions saved without `start` get
   `start = first beer start` on load.
 - Each browser / origin has its own storage — moving between the local file, the artifact and GitHub Pages
@@ -87,7 +101,7 @@ settings + `bacModel` (Widmark) → `render()` (runs every second) → `renderLi
 (+ `renderSober()`; every 15 s and on change) → validation (`checkBeer`, `checkCurStart`, `checkPee`) →
 toast/undo (`act(msg, fn)` snapshots state first) → `tapTwice` confirmation → time sheet (`openTimeModal`,
 `resolveModalTimes`, day hints) → actions → toilet → share (`sessionStats`, `shareSummary`, `drawReportCard`)
-→ `saveFile` → export/import → end/resume → PWA (service worker registration, install button).
+→ `saveFile` → export/import → history (`archiveCurrent`, `sessSummary`, `renderHistory`, `renderHistDetail`) → end/resume → PWA (service worker registration, install button).
 
 ## Decisions & gotchas (learned the hard way)
 
@@ -130,5 +144,4 @@ page on next online launch (page is network-first).
 
 ## Ideas the owner may ask for next
 
-- History of past sessions (currently one session at a time; new session clears the old one).
 - Optional sync of the hosted claude.ai artifact with the GitHub version (or retire the artifact).

@@ -150,6 +150,20 @@
   .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 4px 0 8px; }
   .sheet .row-btns { margin: 0; }
   .sheet .ok { flex: 1; padding: 14px; background: var(--amber); color: #2a1800; font-weight: 800; }
+  /* History */
+  #histModal .sheet { max-height: 94vh; overflow-y: auto; }
+  #histModal .grid { margin: 10px 0 12px; }
+  #histModal .stat .v { font-size: 21px; white-space: nowrap; }
+  #histModal .stat .k { line-height: 1.25; }
+  #histModal .chart { background: #120c03; }
+  li.hl { cursor: pointer; }
+  li.hl:active { background: var(--line); }
+  li.hl .n { min-width: 40px; font-size: 24px; text-align: center; }
+  li.hl .go { color: var(--muted); font-size: 20px; }
+  li.mon { background: transparent; border: none; padding: 10px 2px 2px; margin: 0; color: var(--muted); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 1px; justify-content: space-between; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 7px; margin-left: 4px; vertical-align: 1px; }
+  .back { background: none; color: var(--amber2); padding: 4px 0 10px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -167,7 +181,8 @@
   <button class="main-btn" id="arriveBtn">🚶 Dorazil jsem, čekám na pivo</button>
   <button class="alt-btn" id="startBtn">🍺 Už mám pivo</button>
   <p>Už jsi nějaká měl? Spusť sezení a přidej je přes <b>+ Přidat dřívější pivo</b>.</p>
-  <button class="sec data-open" style="width:100%;margin-top:6px">💾 Importovat uložené sezení</button>
+  <button class="sec hist-open" style="width:100%;margin-top:6px">📚 Historie a statistiky</button>
+  <button class="sec data-open" style="width:100%;margin-top:8px">💾 Importovat uložené sezení</button>
   <button class="sec install-btn hidden" style="width:100%;margin-top:8px">📲 Nainstalovat aplikaci</button>
 </section>
 
@@ -186,7 +201,7 @@
   </div>
 
   <div id="endedBtns" class="hidden">
-    <button class="main-btn" id="newSessionBtn">🍺 Začít nové sezení</button>
+    <button class="main-btn" id="newSessionBtn">🍺 Uložit a začít nové sezení</button>
   </div>
 
   <!-- Buttons while drinking -->
@@ -330,6 +345,7 @@
     <button class="sec danger" id="resetBtn">Smazat sezení</button>
   </div>
   <div class="row-btns">
+    <button class="sec hist-open">📚 Historie</button>
     <button class="sec data-open">💾 Export / Import</button>
     <button class="sec install-btn hidden">📲 Nainstalovat</button>
   </div>
@@ -405,7 +421,7 @@
     <h3>💾 Export / Import</h3>
 
     <div id="exportBox">
-      <p><b>Export</b> — záloha tohoto sezení. Zkopíruj si ji na bezpečné místo (poznámky, chat sám se sebou),
+      <p><b>Export</b> — záloha tohoto sezení i celé historie. Zkopíruj si ji na bezpečné místo (poznámky, chat sám se sebou),
          nebo ji přenes do jiného prohlížeče a tam importuj.</p>
       <textarea id="exportText" class="datatext" rows="5" readonly></textarea>
       <div class="share-grid">
@@ -418,7 +434,7 @@
     </div>
 
     <p style="margin-top:6px"><b>Import</b> — vlož exportovaný text nebo vyber soubor .json.
-       <b>Nahradí</b> aktuální sezení (dá se vrátit).</p>
+       <b>Nahradí</b> aktuální sezení (ukončené se nejdřív uloží do historie), historii doplní. Dá se vrátit.</p>
     <textarea id="importText" class="datatext" rows="4" placeholder="Sem vlož exportovaný text…"></textarea>
     <div class="share-grid">
       <button class="sec" id="importPick">📂 Vybrat soubor</button>
@@ -427,6 +443,35 @@
     <div class="err" id="imMsg"></div>
 
     <div class="row-btns" style="margin-top:4px"><button class="sec" id="dataClose">Zavřít</button></div>
+  </div>
+</div>
+
+<!-- History of past sessions -->
+<div class="modal hidden" id="histModal">
+  <div class="sheet">
+    <div id="histMain">
+      <h3>📚 Historie a statistiky</h3>
+      <p id="histCap"></p>
+      <div class="grid" id="histTiles"></div>
+      <div class="chart" id="histChartBox">
+        <h3>Piva za sezení</h3>
+        <div class="cap">Posledních až 30 sezení. Čárkovaná čára = tvůj průměr. Klepni na sloupec pro detail.</div>
+        <div id="chHist"></div>
+      </div>
+      <ul id="histList"></ul>
+    </div>
+    <div id="histDetail" class="hidden">
+      <button class="back" id="histBack">‹ Zpět na historii</button>
+      <h3 id="hdTitle"></h3>
+      <p id="hdRange"></p>
+      <div class="grid" id="hdTiles"></div>
+      <div class="chart"><h3>Průběh sezení</h3><div id="hdTimeline"></div>
+        <div class="legend"><span><i style="background:#f5a623"></i>S pivem</span><span><i style="background:#857049"></i>Bez piva</span><span><i style="background:#7cc4e8;border-radius:50%"></i>Záchod</span></div>
+      </div>
+      <ul id="hdList"></ul>
+      <div class="row-btns" style="margin-top:10px"><button class="sec danger" id="hdDel">Smazat z historie</button></div>
+    </div>
+    <div class="row-btns" style="margin-top:8px"><button class="sec" id="histClose">Zavřít</button></div>
   </div>
 </div>
 
@@ -481,11 +526,22 @@ function load() {
   } catch (e) {}
   return { active: false, cur: null, beers: [] };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+// Finished sessions: [{ start, end, beers: [{s, e}], pees: [ms] }], oldest first
+const HKEY = 'beerCounter.history';
+let archive = loadArchive();
+function loadArchive() {
+  try { const a = JSON.parse(localStorage.getItem(HKEY)); if (Array.isArray(a)) return a; } catch (e) {}
+  return [];
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem(HKEY, JSON.stringify(archive)); } catch (e) {}
+}
 
 const $ = id => document.getElementById(id);
 const sorted = () => [...state.beers].sort((a, b) => a.s - b.s);
-const snapshot = () => JSON.parse(JSON.stringify(state));
+// Undo snapshots cover the current session and the history
+const snapshot = () => JSON.parse(JSON.stringify({ state, archive }));
 
 function fmt(ms) {
   if (ms == null || !isFinite(ms)) return '—';
@@ -804,7 +860,7 @@ function renderList() {
   ul.innerHTML = rows.reverse().join('');   // newest first
 }
 
-function refresh() { save(); render(); renderList(); renderCharts(); }
+function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); }
 
 // ---------- Charts (plain SVG, no internet needed) ----------
 const C_BEER = '#f5a623', C_NONE = '#857049', C_GRID = '#3d2c12', C_SURF = '#2a1e0c';
@@ -1023,7 +1079,7 @@ function toast(msg, snap) {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
 }
 $('toastUndo').onclick = () => {
-  if (undoSnap) { state = undoSnap; undoSnap = null; refresh(); }
+  if (undoSnap) { state = undoSnap.state; archive = undoSnap.archive; undoSnap = null; refresh(); }
   $('toast').classList.remove('show');
 };
 // Run a change with an undo snapshot taken first
@@ -1568,7 +1624,7 @@ $('imgClose').onclick = () => $('imgModal').classList.add('hidden');
 
 // ---------- Export / import ----------
 function exportJSON() {
-  return JSON.stringify({ app: 'beer-counter', version: 2, exportedAt: new Date().toISOString(), state }, null, 0);
+  return JSON.stringify({ app: 'beer-counter', version: 2, exportedAt: new Date().toISOString(), state, history: archive }, null, 0);
 }
 function exportCSV() {
   // Czech Excel expects semicolons and a decimal comma
@@ -1596,9 +1652,29 @@ function parseImport(text) {
     beers,
     pees: Array.isArray(st.pees) ? st.pees.filter(num) : [],
   };
-  if (!beers.length && clean.cur == null && clean.start == null) throw new Error('Sezení v tom je prázdné.');
+  const history = Array.isArray(o && o.history) ? o.history.map(cleanArchived).filter(Boolean) : [];
+  if (!beers.length && clean.cur == null && clean.start == null) {
+    if (history.length) return { state: null, history };     // a backup with history only
+    throw new Error('Sezení v tom je prázdné.');
+  }
   if (clean.end != null) clean.cur = null;
-  return clean;
+  return { state: clean, history };
+}
+// One archived session from imported data, or null when it is unusable
+function cleanArchived(x) {
+  const num = v => typeof v === 'number' && isFinite(v);
+  if (!x || !num(x.start) || !num(x.end) || !Array.isArray(x.beers)) return null;
+  const beers = x.beers.filter(v => v && num(v.s) && num(v.e) && v.e > v.s).map(v => ({ s: v.s, e: v.e }));
+  if (!beers.length) return null;
+  return { start: x.start, end: x.end, beers, pees: Array.isArray(x.pees) ? x.pees.filter(num) : [] };
+}
+// Add sessions to the history, skipping ones that are already there (same start and end)
+function mergeArchive(list) {
+  const have = new Set(archive.map(x => x.start + '|' + x.end));
+  let added = 0;
+  list.forEach(x => { const k = x.start + '|' + x.end; if (!have.has(k)) { have.add(k); archive.push(x); added++; } });
+  archive.sort((a, c) => a.start - c.start);
+  return added;
 }
 function copyFrom(ta, msgEl) {
   ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
@@ -1610,7 +1686,7 @@ function copyFrom(ta, msgEl) {
 const fileName = ext => 'pivni-sezeni-' + new Date(sessionStart() || Date.now()).toISOString().slice(0, 10) + '.' + ext;
 
 document.querySelectorAll('.data-open').forEach(btn => btn.onclick = () => {
-  const has = state.active;
+  const has = state.active || archive.length > 0;
   $('exportBox').classList.toggle('hidden', !has);
   if (has) $('exportText').value = exportJSON();
   $('exMsg').textContent = ''; $('imMsg').textContent = ''; $('importText').value = '';
@@ -1673,11 +1749,21 @@ function onImportFile(e) {
 $('importFile').addEventListener('change', onImportFile);
 $('importFile').addEventListener('input', onImportFile);   // some mobile browsers fire only one of these
 function doImport() {
-  let clean;
-  try { clean = parseImport($('importText').value); }
+  let imp;
+  try { imp = parseImport($('importText').value); }
   catch (err) { $('imMsg').style.color = ''; $('imMsg').textContent = err.message; return; }
   $('dataModal').classList.add('hidden');
-  act(`Importováno: ${clean.beers.length} ${piv(clean.beers.length)}`, () => { state = clean; });
+  const hs = imp.history.length;
+  const msg = (imp.state ? `Importováno: ${imp.state.beers.length} ${piv(imp.state.beers.length)}` : 'Importována historie')
+            + (hs ? ` + ${hs} ${pl(hs, 'sezení', 'sezení', 'sezení')} v historii` : '');
+  act(msg, () => {
+    mergeArchive(imp.history);
+    if (imp.state) {
+      // The session being replaced goes to the history first, if it was finished
+      if (canArchive()) archiveCurrent();
+      state = imp.state;
+    }
+  });
   window.scrollTo({ top: 0 });
 }
 $('imDo').onclick = () => doImport();
@@ -1700,6 +1786,211 @@ $('setOk').onclick = () => {
   refresh();
   toast('Nastavení uloženo ✓');
 };
+
+// ---------- History of past sessions ----------
+// A finished session goes to the history when "Začít nové sezení" is tapped (or before an import replaces it).
+const canArchive = () => state.active && isEnded() && state.beers.length > 0;
+function archiveCurrent() {
+  mergeArchive([{ start: sessionStart(), end: state.end, beers: sorted().map(x => ({ s: x.s, e: x.e })),
+                  pees: (state.pees || []).slice().sort((a, c) => a - c) }]);
+}
+// The current session as a history-like record (used while it is ended but not archived yet)
+const currentAsRecord = () => ({ start: sessionStart(), end: state.end, beers: sorted(), pees: state.pees || [], current: true });
+
+// Stats of one finished session {start, end, beers, pees}
+function sessSummary(x) {
+  const b = [...x.beers].sort((a, c) => a.s - c.s), n = b.length, durs = b.map(v => v.e - v.s);
+  const ms = Math.max(0, x.end - x.start), withMs = durs.reduce((a, c) => a + c, 0);
+  const gaps = []; for (let i = 1; i < n; i++) gaps.push(b[i].s - b[i - 1].e);
+  return {
+    n, ms, withMs, withoutMs: Math.max(0, ms - withMs),
+    avg: n ? withMs / n : null, fastest: n ? Math.min(...durs) : null, slowest: n ? Math.max(...durs) : null,
+    bph: ms > 0 ? n / (ms / 3600000) : 0,
+    avgBreak: gaps.length ? gaps.reduce((a, c) => a + c, 0) / gaps.length : null,
+    waitFirst: n ? b[0].s - x.start : null,
+    pees: (x.pees || []).length, rule: ruleCheck(n, ms),
+  };
+}
+const dayLbl = (t, year) => new Date(t).toLocaleDateString('cs-CZ',
+  { weekday: 'short', day: 'numeric', month: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+const monthLbl = t => new Date(t).toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' });
+const sezeni = n => 'sezení';                       // the same word for every count in Czech
+const navstev = n => pl(n, 'návštěva', 'návštěvy', 'návštěv');
+// Rule verdict as a small coloured badge: met (within 0,5 beer or ahead) / missed
+function ruleBadge(r) {
+  const ok = r.diff > -0.5;
+  return `<span class="badge" style="background:${ok ? '#22361f' : '#3a2a0c'};color:${ok ? RULE_COL.match : RULE_COL.behind}">${ok ? '📐 ✓' : '📐 ✗'}</span>`;
+}
+const tile = (v, k, s = '') => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+
+let histOpen = null;          // null = closed, -1 = list, index into the shown records = detail
+function histRecords() {
+  const recs = archive.map((x, i) => ({ ...x, idx: i }));
+  if (canArchive()) recs.push(currentAsRecord());
+  return recs.sort((a, c) => a.start - c.start);
+}
+
+function renderHistory() {
+  if (histOpen == null) return;
+  const recs = histRecords();
+  if (histOpen >= 0 && !recs[histOpen]) histOpen = -1;
+  $('histMain').classList.toggle('hidden', histOpen >= 0);
+  $('histDetail').classList.toggle('hidden', histOpen < 0);
+  if (histOpen >= 0) return renderHistDetail(recs[histOpen]);
+
+  const S = recs.length, sum = recs.map(sessSummary);
+  $('histChartBox').classList.toggle('hidden', !S);
+  if (!S) {
+    $('histCap').textContent = 'Zatím tu nic není. Až sezení ukončíš a klepneš na „Začít nové sezení“, uloží se sem.';
+    $('histTiles').innerHTML = '';
+    $('histList').innerHTML = state.active && !isEnded()
+      ? '<div class="empty">Právě probíhající sezení se sem uloží, až ho ukončíš. 🍻</div>' : '';
+    return;
+  }
+  const T = sum.reduce((a, s) => a + s.n, 0), totalMs = sum.reduce((a, s) => a + s.ms, 0);
+  const withAll = sum.reduce((a, s) => a + s.withMs, 0), peesAll = sum.reduce((a, s) => a + s.pees, 0);
+  const best = sum.reduce((bi, s, i) => s.n > sum[bi].n ? i : bi, 0);
+  const fastI = sum.reduce((bi, s, i) => s.fastest < sum[bi].fastest ? i : bi, 0);
+  // Fastest pace only counts sessions of at least 1 hour (a quick one beer would win otherwise)
+  const paced = sum.map((s, i) => [s, i]).filter(([s]) => s.ms >= 3600000);
+  const paceI = paced.length ? paced.reduce((bi, cur) => cur[0].bph > bi[0].bph ? cur : bi)[1] : null;
+  const ruleOk = sum.filter(s => s.rule.diff > -0.5).length;
+  const first = recs[0].start, thisYear = new Date().getFullYear();
+  const yr = t => new Date(t).getFullYear() !== thisYear;
+  $('histCap').textContent = `${S} ${sezeni(S)} od ${dayLbl(first, true)}` + (recs.some(r => r.current) ? ' · včetně právě ukončeného' : '') + '.';
+  $('histTiles').innerHTML = [
+    tile(`${T}`, `${piv(T)} celkem`, `${S} ${sezeni(S)}`),
+    tile(dec(T / S), 'piv na sezení (průměr)'),
+    tile(`${sum[best].n}`, `rekord piv za sezení`, dayLbl(recs[best].start, yr(recs[best].start))),
+    tile(fmt(sum[fastI].fastest), 'nejrychlejší pivo', dayLbl(recs[fastI].start, yr(recs[fastI].start))),
+    tile(T ? fmt(withAll / T) : '—', 'průměr na pivo'),
+    tile(paceI == null ? '—' : dec(sum[paceI].bph, 2), 'nejlepší tempo (piv/h)', paceI == null ? 'sezení nad 1 h' : dayLbl(recs[paceI].start, yr(recs[paceI].start))),
+    tile(hm(totalMs / S), 'průměrná doba sezení'),
+    tile(hm(totalMs), 'celkem v hospodě'),
+    tile(`${ruleOk}× z ${S}`, 'hospodské pravidlo splněno', `${Math.round(ruleOk / S * 100)} %`),
+    tile(`${peesAll}`, `${navstev(peesAll)} záchodu`, peesAll ? `${dec(T / peesAll)} piva na návštěvu` : ''),
+  ].join('');
+
+  // Chart: beers per session (last 30)
+  {
+    const el = $('chHist'), W = chartWidth(el), H = 160, pL = 30, pR = 6, pT = 12, pB = 22;
+    const show = recs.slice(-30), ss = sum.slice(-30), avgN = T / S;
+    const max = Math.max(...ss.map(s => s.n), avgN, 1) * 1.15, base = H - pB, ph = base - pT;
+    const y = v => base - v / max * ph, slot = (W - pL - pR) / show.length, bw = Math.max(4, Math.min(30, slot - 3));
+    const step = [1, 2, 5, 10].find(m => max / m <= 5) || 20;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Piva za sezení">`;
+    for (let v = step; v < max; v += step)
+      s += `<line x1="${pL}" x2="${W - pR}" y1="${y(v)}" y2="${y(v)}" stroke="${C_GRID}"/><text x="${pL - 5}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    s += `<line x1="${pL}" x2="${W - pR}" y1="${base}" y2="${base}" stroke="${C_NONE}"/>`;
+    const every = Math.ceil(show.length / Math.floor((W - pL - pR) / 40));
+    const off = recs.length - show.length;
+    show.forEach((r, i) => {
+      const cx = pL + slot * i + slot / 2, n = ss[i].n;
+      const tip = `${dayLbl(r.start, yr(r.start))} · ${n} ${piv(n)} · ${hm(ss[i].ms)}`;
+      s += `<path d="${barPath(cx - bw / 2, y(n), bw, base)}" fill="${ss[i].rule.diff > -0.5 ? C_BEER : C_NONE}"/>`;
+      s += `<rect x="${pL + slot * i}" y="${pT}" width="${slot}" height="${ph}" fill="transparent" data-tip="${esc(tip)}" data-open="${off + i}"/>`;
+      if (i % every === 0 || i === show.length - 1)
+        s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${new Date(r.start).getDate()}. ${new Date(r.start).getMonth() + 1}.</text>`;
+    });
+    s += `<line x1="${pL}" x2="${W - pR}" y1="${y(avgN)}" y2="${y(avgN)}" stroke="var(--foam)" stroke-width="1.5" stroke-dasharray="5 4" style="pointer-events:none"/>`;
+    s += `<text x="${W - pR}" y="${y(avgN) - 5}" text-anchor="end" style="fill:var(--foam);pointer-events:none">průměr ${dec(avgN)}</text>`;
+    el.innerHTML = s + '</svg>' +
+      `<div class="legend"><span><i style="background:${C_BEER}"></i>pravidlo splněno</span><span><i style="background:${C_NONE}"></i>nesplněno</span></div>`;
+  }
+
+  // List: newest first, grouped by month
+  const rows = [];
+  let mon = null;
+  recs.map((r, i) => [r, sum[i], i]).reverse().forEach(([r, s, i]) => {
+    const m = monthLbl(r.start);
+    if (m !== mon) {
+      mon = m;
+      const inMon = recs.map((x, j) => [x, sum[j]]).filter(([x]) => monthLbl(x.start) === m);
+      const mb = inMon.reduce((a, [, y]) => a + y.n, 0);
+      rows.push(`<li class="mon"><span>${m}</span><span>${inMon.length} ${sezeni(inMon.length)} · ${mb} ${piv(mb)}</span></li>`);
+    }
+    rows.push(`<li class="hl" data-open="${i}">
+      <span class="n">${s.n}</span>
+      <span class="t">${dayLbl(r.start, yr(r.start))}${r.current ? ' <span class="badge" style="background:#2f2a12;color:var(--amber2)">aktuální</span>' : ''}${ruleBadge(s.rule)}
+        <small>${clock(r.start)} – ${clock(r.end)} · ${hm(s.ms)} · ${dec(s.bph, 2)} piv/h${s.avg ? ' · ⌀ ' + fmt(s.avg) : ''}</small></span>
+      <span class="go">›</span></li>`);
+  });
+  if (state.active && !isEnded()) rows.unshift('<div class="empty" style="padding:6px">Probíhající sezení se sem uloží, až ho ukončíš a začneš nové.</div>');
+  $('histList').innerHTML = rows.join('');
+}
+
+function renderHistDetail(r) {
+  const s = sessSummary(r), b = [...r.beers].sort((a, c) => a.s - c.s);
+  $('hdTitle').textContent = `${new Date(r.start).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
+  $('hdRange').textContent = `${clock(r.start)} – ${clock(r.end)} · ${hm(s.ms)}` + (r.current ? ' · aktuální sezení (ještě neuložené)' : '');
+  const rr = s.rule, rd = dec(Math.abs(rr.diff));
+  $('hdTiles').innerHTML = [
+    tile(`${s.n}`, `${piv(s.n)} vypito`),
+    tile(dec(s.bph, 2), 'piv za hodinu'),
+    tile(fmt(s.avg), 'průměr na pivo'),
+    tile(fmt(s.avgBreak), 'průměrná pauza'),
+    tile(fmt(s.fastest), 'nejrychlejší pivo'),
+    tile(fmt(s.slowest), 'nejpomalejší pivo'),
+    tile(fmt(s.withMs), 'čas s pivem', s.ms ? Math.round(s.withMs / s.ms * 100) + ' %' : ''),
+    tile(fmt(s.withoutMs), 'čas bez piva', s.ms ? Math.round(s.withoutMs / s.ms * 100) + ' %' : ''),
+    tile(`${s.pees}`, `${navstev(s.pees)} záchodu`),
+    tile(rr.state === 'match' ? '✅' : rr.state === 'behind' ? `−${rd}` : `+${rd}`, 'hospodské pravidlo', `cíl ${dec(rr.target)} piva`),
+  ].join('');
+
+  // Timeline (same look as "Průběh sezení")
+  {
+    const el = $('hdTimeline'), W = chartWidth(el), H = 64, pL = 4, pR = 4, top = 14, bh = 26;
+    const t0 = r.start, t1 = Math.max(r.end, t0 + 60000), x = t => pL + (t - t0) / (t1 - t0) * (W - pL - pR);
+    let sv = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh sezení">`;
+    sv += `<rect x="${pL + 1}" y="${top}" width="${W - pL - pR - 2}" height="${bh}" rx="4" fill="${C_NONE}" data-tip="Bez piva"/>`;
+    b.forEach((v, i) => {
+      const x0 = x(v.s), w = Math.max(2, x(v.e) - x0 - 2);
+      sv += `<rect x="${x0 + 1}" y="${top}" width="${w}" height="${bh}" rx="4" fill="${C_BEER}" data-tip="${esc(`Pivo #${i + 1} · ${fmt(v.e - v.s)} · ${clock(v.s)}–${clock(v.e)}`)}"/>`;
+      if (w >= 16) sv += `<text x="${x0 + 1 + w / 2}" y="${top + bh / 2 + 4}" text-anchor="middle" style="fill:#2a1800;font-weight:700;pointer-events:none">${i + 1}</text>`;
+    });
+    timeTicks(t0, t1).forEach(t => { const tx = x(t); if (tx > 40 && tx < W - 40) sv += `<text x="${tx}" y="${H - 6}" text-anchor="middle">${toHM(t)}</text>`; });
+    (r.pees || []).filter(p => p >= t0 && p <= t1).forEach(p =>
+      sv += `<circle cx="${x(p)}" cy="${top - 1}" r="5" fill="#7cc4e8" stroke="${C_SURF}" stroke-width="2" data-tip="${esc('Záchod · ' + clock(p))}"/>`);
+    sv += `<text x="${pL}" y="${H - 6}">${toHM(t0)}</text><text x="${W - pR}" y="${H - 6}" text-anchor="end">${toHM(t1)}</text></svg>`;
+    el.innerHTML = sv;
+  }
+
+  $('hdList').innerHTML = b.map((v, i) => `<li><span class="n">#${i + 1}</span>
+    <span class="t">${fmt(v.e - v.s)}<small>${clock(v.s)} → ${clock(v.e)}${i ? ' · pauza před ' + fmt(v.s - b[i - 1].e) : ''}</small></span></li>`).reverse().join('');
+  $('hdDel').classList.toggle('hidden', !!r.current);
+}
+
+function openHistory(view = -1) {
+  histOpen = view;
+  $('tip').classList.add('hidden');
+  $('histModal').classList.remove('hidden');
+  renderHistory();
+  $('histModal').querySelector('.sheet').scrollTop = 0;
+}
+function closeHistory() { histOpen = null; $('histModal').classList.add('hidden'); }
+document.querySelectorAll('.hist-open').forEach(b => b.onclick = () => openHistory());
+$('histClose').onclick = closeHistory;
+$('histModal').onclick = e => {
+  if (e.target.id === 'histModal') return closeHistory();
+  const row = e.target.closest('li[data-open]');
+  if (row) openHistory(Number(row.dataset.open));
+};
+// Chart bars: first tap shows the tooltip, the list row opens the detail
+['chHist', 'hdTimeline'].forEach(id => {
+  $(id).addEventListener('pointerdown', tipFromEvent);
+  $(id).addEventListener('pointermove', tipFromEvent);
+});
+$('chHist').addEventListener('click', e => {
+  const m = e.target.closest('[data-open]');
+  if (m) setTimeout(() => openHistory(Number(m.dataset.open)), 350);
+});
+$('histBack').onclick = () => openHistory(-1);
+$('hdDel').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => {
+  const r = histRecords()[histOpen];
+  if (!r || r.current) return;
+  act(`Sezení z ${dayLbl(r.start)} smazáno z historie`, () => { archive.splice(r.idx, 1); });
+  openHistory(-1);
+});
 
 // ---------- End / resume session ----------
 function lastActivity() {
@@ -1742,10 +2033,13 @@ $('editEndBtn').onclick = () => openTimeModal({
   }
 });
 $('resumeBtn').onclick = () => act('Sezení pokračuje', () => { state.end = null; });
-$('newSessionBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu — smaže toto sezení', () => {
-  act('Připraveno na nové sezení', () => { state = { active: false, start: null, cur: null, beers: [] }; });
+$('newSessionBtn').onclick = () => {
+  const keep = canArchive();
+  act(keep ? 'Sezení uloženo do historie 📚' : 'Připraveno na nové sezení',
+      () => { if (keep) archiveCurrent(); state = { active: false, start: null, cur: null, beers: [] }; });
   $('startTime').value = toHM(Date.now());
-});
+  window.scrollTo({ top: 0 });
+};
 
 $('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazání', () => {
   act('Sezení smazáno', () => { state = { active: false, start: null, cur: null, beers: [] }; });
