@@ -84,10 +84,10 @@
   li .edit { background: #2f2a12; color: var(--amber2); }
   button.armed { background: var(--red) !important; color: #fff !important; }
   .empty { color: var(--muted); text-align: center; padding: 16px; font-size: 14px; }
-  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 160%);
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, calc(100% + 120px)); visibility: hidden;
     background: var(--foam); color: #2a1800; padding: 10px 10px 10px 16px; border-radius: 14px; display: flex; gap: 12px;
-    align-items: center; font-weight: 600; transition: transform .25s; box-shadow: 0 8px 24px #0008; width: calc(100% - 32px); max-width: 488px; z-index: 20; }
-  .toast.show { transform: translate(-50%, 0); }
+    align-items: center; font-weight: 600; transition: transform .25s, visibility .25s; box-shadow: 0 8px 24px #0008; width: calc(100% - 32px); max-width: 488px; z-index: 20; }
+  .toast.show { transform: translate(-50%, 0); visibility: visible; }
   .toast span { flex: 1; }
   .toast button { background: #2a1800; color: var(--amber2); padding: 10px 14px; font-weight: 800; }
   .start-screen { text-align: center; padding: 40px 10px; }
@@ -177,6 +177,21 @@
   .qr { background: #fff; border-radius: 14px; padding: 10px; width: 220px; height: 220px; margin: 4px auto 12px; }
   .qr svg { width: 100%; height: 100%; display: block; }
   #rmName { width: 60%; }
+  /* Tabs */
+  #tabs { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 520px; z-index: 9;
+    display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  #tabs button { flex: 1; background: none; border-radius: 0; padding: 7px 0 8px; font-size: 11px; font-weight: 600; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  #tabs button span { font-size: 21px; line-height: 1.2; filter: grayscale(1); opacity: .7; }
+  #tabs button.on { color: var(--amber2); }
+  #tabs button.on span { filter: none; opacity: 1; }
+  body.tabs-on .toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .menu .mi { display: block; width: 100%; text-align: left; padding: 14px; margin-bottom: 8px; background: var(--card);
+    border: 1px solid var(--line); font-size: 16px; font-weight: 700; }
+  .menu .mi:active { background: var(--line); }
+  .menu .mi small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .start-links { margin: 18px 0 10px; }
+  .start-links .sec { padding: 12px 6px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -193,15 +208,19 @@
   <div class="start-time">Čas <input type="time" id="startTime"></div>
   <button class="main-btn" id="arriveBtn">🚶 Dorazil jsem, čekám na pivo</button>
   <button class="alt-btn" id="startBtn">🍺 Už mám pivo</button>
-  <p>Už jsi nějaká měl? Spusť sezení a přidej je přes <b>+ Přidat dřívější pivo</b>.</p>
-  <button class="sec room-open" style="width:100%;margin-top:6px">👥 Stůl s přáteli</button>
-  <button class="sec hist-open" style="width:100%;margin-top:8px">📚 Historie a statistiky</button>
-  <button class="sec data-open" style="width:100%;margin-top:8px">💾 Importovat uložené sezení</button>
-  <button class="sec install-btn hidden" style="width:100%;margin-top:8px">📲 Nainstalovat aplikaci</button>
+  <p>Už jsi nějaká měl? Spusť sezení a přidej je v záložce <b>Piva</b>.</p>
+  <div class="row-btns start-links">
+    <button class="sec room-open">👥 Stůl</button>
+    <button class="sec hist-open">📚 Historie</button>
+    <button class="sec data-open">💾 Import</button>
+  </div>
+  <button class="sec install-btn hidden" style="width:100%">📲 Nainstalovat aplikaci</button>
 </section>
 
 <!-- Main view -->
 <section id="mainView" class="hidden">
+<!-- Tab "Teď": only what matters while sitting in the pub -->
+<div class="pane" data-pane="now">
   <div class="count">
     <div class="ringwrap">
       <svg viewBox="0 0 180 180" aria-hidden="true">
@@ -218,6 +237,24 @@
     <button class="main-btn" id="newSessionBtn">🍺 Uložit a začít nové sezení</button>
   </div>
 
+  <!-- Shown after the session has been ended -->
+  <div class="current hidden" id="endedCard">
+    <div class="row">
+      <span class="sub">🏁 Sezení ukončeno</span>
+      <span class="sub" id="endedRange"></span>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span class="big" id="endedTotal">0:00</span>
+      <span class="sub">celkem</span>
+    </div>
+    <div class="links">
+      <button id="resumeBtn">↺ Pokračovat</button>
+      <button id="editEndBtn">Upravit konec</button>
+    </div>
+    <div class="links">
+      <button class="share-open" style="background:#7cc4e8;color:#0d2633;border-color:#7cc4e8;font-weight:700">📤 Poslat zprávu manželce</button>
+    </div>
+  </div>
   <!-- Buttons while drinking -->
   <div id="drinkBtns">
     <button class="main-btn" id="nextBtn">✓ Dopito → další pivo</button>
@@ -304,24 +341,14 @@
     </div>
   </div>
 
-  <!-- Shown after the session has been ended -->
-  <div class="current hidden" id="endedCard">
-    <div class="row">
-      <span class="sub">🏁 Sezení ukončeno</span>
-      <span class="sub" id="endedRange"></span>
-    </div>
-    <div class="row" style="margin-top:6px">
-      <span class="big" id="endedTotal">0:00</span>
-      <span class="sub">celkem</span>
-    </div>
-    <div class="links">
-      <button id="resumeBtn">↺ Pokračovat</button>
-      <button id="editEndBtn">Upravit konec</button>
-    </div>
-    <div class="links">
-      <button class="share-open" style="background:#7cc4e8;color:#0d2633;border-color:#7cc4e8;font-weight:700">📤 Poslat zprávu manželce</button>
-    </div>
+  <div class="row-btns" id="endRow">
+    <button class="sec" id="endBtn" style="color:var(--amber2);border-color:var(--amber)">⏹ Ukončit sezení</button>
   </div>
+</div>
+
+<!-- Tab "Statistiky": tiles and graphs -->
+<div class="pane hidden" data-pane="stats">
+  <h2>Statistiky</h2>
   <div class="grid">
     <div class="stat" data-g="avg" data-i="⏱"><div class="v" id="avg">—</div><div class="k">průměr na pivo</div></div>
     <div class="stat" data-g="bph" data-i="🍺"><div class="v" id="bph">—</div><div class="k">piv za hodinu</div></div>
@@ -354,30 +381,45 @@
     <div id="chDur"></div>
   </div>
 
+</div>
+
+<!-- Tab "Piva": list of beers and corrections -->
+<div class="pane hidden" data-pane="beers">
+  <h2>Piva</h2>
   <div class="row-btns">
     <button class="sec" id="pastBtn">+ Přidat dřívější pivo</button>
     <button class="sec" id="undoBtn">↶ Smazat poslední</button>
   </div>
-  <div class="row-btns">
-    <button class="sec share-open" style="color:#0d2633;background:#7cc4e8;border-color:#7cc4e8">📤 Poslat manželce</button>
-    <button class="sec room-open" id="roomOpenMain">👥 Stůl s přáteli</button>
-  </div>
-  <div class="row-btns" id="endRow">
-    <button class="sec" id="endBtn" style="color:var(--amber2);border-color:var(--amber)">⏹ Ukončit sezení</button>
-  </div>
-  <div class="row-btns">
+  <ul id="list"></ul>
+  <div class="row-btns" style="margin-top:10px">
     <button class="sec" id="editArriveBtn">Upravit čas příchodu</button>
+  </div>
+</div>
+
+<!-- Tab "Více": everything else -->
+<div class="pane hidden" data-pane="more">
+  <h2>Více</h2>
+  <div class="menu">
+    <button class="mi share-open">📤 Poslat zprávu manželce<small>souhrn sezení jako text nebo obrázek</small></button>
+    <button class="mi room-open" id="roomOpenMain">👥 Stůl s přáteli<small>uvidíte navzájem svoje piva</small></button>
+    <button class="mi hist-open">📚 Historie a statistiky<small>předchozí sezení a rekordy</small></button>
+    <button class="mi set-open">⚙️ Nastavení<small>váha, pohlaví, druh piva (pro odhad promile)</small></button>
+    <button class="mi data-open">💾 Export / Import<small>záloha, přenos do jiného telefonu, tabulka</small></button>
+    <button class="mi install-btn hidden">📲 Nainstalovat aplikaci<small>ikona na ploše, funguje i offline</small></button>
+  </div>
+  <div class="row-btns" style="margin-top:14px">
     <button class="sec danger" id="resetBtn">Smazat sezení</button>
   </div>
-  <div class="row-btns">
-    <button class="sec hist-open">📚 Historie</button>
-    <button class="sec data-open">💾 Export / Import</button>
-    <button class="sec install-btn hidden">📲 Nainstalovat</button>
-  </div>
-
-  <h2>Piva</h2>
-  <ul id="list"></ul>
+</div>
 </section>
+
+<!-- Bottom navigation (only while a session exists) -->
+<nav id="tabs" class="hidden">
+  <button data-tab="now" class="on"><span>🍺</span>Teď</button>
+  <button data-tab="stats"><span>📊</span>Statistiky</button>
+  <button data-tab="beers"><span>📋</span>Piva</button>
+  <button data-tab="more"><span>☰</span>Více</button>
+</nav>
 
 <!-- Settings sheet (for the sober estimate and fun stats) -->
 <div class="modal hidden" id="setModal">
@@ -711,6 +753,8 @@ function bacModel(rate) {
 function render() {
   $('startView').classList.toggle('hidden', state.active);
   $('mainView').classList.toggle('hidden', !state.active);
+  $('tabs').classList.toggle('hidden', !state.active);
+  document.body.classList.toggle('tabs-on', !!state.active);
   if (!state.active) { $('sessionInfo').textContent = ''; return; }
 
   const now = nowT();
@@ -909,6 +953,18 @@ function renderList() {
   if (!rows.length) { ul.innerHTML = '<div class="empty">Zatím žádné pivo. Na zdraví! 🍻</div>'; return; }
   ul.innerHTML = rows.reverse().join('');   // newest first
 }
+
+// ---------- Tabs ----------
+let tab = 'now';
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll('#mainView .pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== t));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  window.scrollTo({ top: 0 });
+  if (t === 'stats') renderCharts();          // charts measure their width, so draw them once visible
+  if (t === 'beers') renderList();
+}
+$('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); };
 
 function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); roomPush(); renderTable(); }
 
@@ -1239,11 +1295,13 @@ $('mOk').onclick = () => {
 $('startBtn').onclick = () => {
   const t = fromHM($('startTime').value) || Date.now();
   state = { active: true, start: t, cur: t, beers: [] };
+  showTab('now');
   refresh();
 };
 $('arriveBtn').onclick = () => {
   const t = fromHM($('startTime').value) || Date.now();
   state = { active: true, start: t, cur: null, beers: [] };
+  showTab('now');
   refresh();
 };
 $('editArriveBtn').onclick = () => openTimeModal({
@@ -1806,6 +1864,7 @@ function doImport() {
   const hs = imp.history.length;
   const msg = (imp.state ? `Importováno: ${imp.state.beers.length} ${piv(imp.state.beers.length)}` : 'Importována historie')
             + (hs ? ` + ${hs} ${pl(hs, 'sezení', 'sezení', 'sezení')} v historii` : '');
+  if (imp.state) showTab('now');
   act(msg, () => {
     mergeArchive(imp.history);
     if (imp.state) {
@@ -2147,11 +2206,10 @@ function renderTable() {
   const card = $('tableCard');
   // The card lives in the main view while a session runs, otherwise on the start screen
   const home = state.active ? $('mainView') : $('startView');
-  if (card.parentElement !== home) {
-    if (state.active) home.insertBefore(card, $('peeCard')); else home.insertBefore(card, home.querySelector('.room-open'));
+  if (!home.contains(card)) {
+    if (state.active) $('peeCard').before(card); else home.querySelector('.start-links').before(card);
   }
   card.classList.toggle('hidden', !roomCfg);
-  $('roomOpenMain').classList.toggle('hidden', !!roomCfg);
   document.querySelectorAll('#startView .room-open').forEach(b => b.classList.toggle('hidden', !!roomCfg));
   if (!roomCfg) return;
 

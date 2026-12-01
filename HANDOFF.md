@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v3`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v4`) whenever you change cached files.** |
 | `trystero.js` | Trystero 0.27.0 (MIT) bundled to one ESM file with esbuild (Nostr signaling). Loaded with `import()` only when the user is at a table. Rebuild: `npm i trystero esbuild`, entry `export { joinRoom } from 'trystero'`, `esbuild --bundle --format=esm --minify`. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -25,6 +25,13 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 All files sit at the repo root on purpose (easy upload from a phone, no `icons/` folder).
 
 ## What the app does
+
+**Layout:** the session screen is split into tabs with a bottom nav (`#tabs`, `showTab()`; panes are
+`#mainView .pane[data-pane]`): **Teď** = counter ring, main buttons, current beer, table card, toilet, pub rule,
+"Ukončit sezení" · **Statistiky** = stat tiles + all graphs · **Piva** = beer list, add earlier / delete last,
+edit arrival · **Více** = menu (share with wife, table with friends, history, settings, export/import, install)
++ "Smazat sezení". The start screen keeps only the two start buttons plus a small Stůl / Historie / Import row.
+Keep the Teď tab short — new features go to the other tabs unless they're needed while drinking.
 
 - **Session flow:** start screen → "🚶 Dorazil jsem, čekám na pivo" (arrived, waiting) or
   "🍺 Už mám pivo" (already have one), with an editable start time.
