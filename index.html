@@ -237,7 +237,7 @@
       </svg>
       <div class="num" id="count">0</div>
     </div>
-    <div class="lbl">vypitých piv</div>
+    <div class="lbl" id="countLbl">vypitých piv</div>
     <div class="ringcap" id="ringCap"></div>
   </div>
 
@@ -278,7 +278,7 @@
   <div class="current" id="curCard">
     <div id="drinkingBox">
       <div class="row">
-        <span class="sub">Piju pivo #<span id="curNo">1</span> · od <span id="curSince"></span></span>
+        <span class="sub">Piju <span id="curSize">pivo</span> #<span id="curNo">1</span> · od <span id="curSince"></span></span>
         <span class="sub" id="curElapsed">0:00</span>
       </div>
       <div class="row" style="margin-top:6px">
@@ -288,6 +288,7 @@
       <div class="bar" id="bar"><div></div></div>
       <div class="links">
         <button id="editCurBtn">Upravit začátek</button>
+        <button id="sizeBtn">Je to malé</button>
         <button class="cancel" id="cancelCurBtn">Nepiju</button>
       </div>
     </div>
@@ -716,6 +717,14 @@ let settings = { kg: 80, sex: 'm', deg: 12, set: false };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch (e) {}
 const ABV = { 10: 0.04, 11: 0.045, 12: 0.05, 14: 0.06 };
 const gramsPerBeer = () => 500 * (ABV[settings.deg] || 0.05) * 0.789;   // grams of alcohol in 0,5 l
+// Beer size: big = 0,5 l (default), small = 0,3 l (beer.sm / state.curSm). Counts and pace count pieces;
+// litres and the alcohol estimate use the real volume.
+const vol = x => x && x.sm ? 0.3 : 0.5;
+const litres = list => list.reduce((a, x) => a + vol(x), 0);
+const malych = n => pl(n, 'malé', 'malá', 'malých');
+const withSize = (o, sm) => sm ? { ...o, sm: true } : o;
+const lastSm = () => { const b = sorted(); return !!(b.length && b[b.length - 1].sm); };
+const sizeBox = sm => `<label class="check"><input type="checkbox" id="smallChk"${sm ? ' checked' : ''}> Malé pivo (0,3 l)</label>`;
 
 // ---------- Blood alcohol estimate (Widmark) ----------
 // Each beer's alcohol enters evenly while it is being drunk; the beer in hand counts as a whole
@@ -725,15 +734,15 @@ function bacModel(rate) {
   const per = g / (W * r);                               // ‰ added by one beer
   const realNow = Date.now(), b = sorted();
   const avg = b.length ? b.reduce((a, x) => a + x.e - x.s, 0) / b.length : 20 * 60000;
-  const ivs = b.map(x => [x.s, x.e]);
-  if (state.cur != null && !isEnded()) ivs.push([state.cur, Math.max(realNow, state.cur + avg)]);
+  const ivs = b.map(x => [x.s, x.e, vol(x) / 0.5]);
+  if (state.cur != null && !isEnded()) ivs.push([state.cur, Math.max(realNow, state.cur + avg), state.curSm ? 0.6 : 1]);
   if (!ivs.length) return null;
   const t0 = Math.min(...ivs.map(v => v[0])), step = 60000;
   let bac = 0, peak = 0, peakT = t0, sober = null, nowBac = 0;
   const pts = [], lastIntake = Math.max(...ivs.map(v => v[1]));
   let i = 0;
   for (let t = t0; t < t0 + 48 * 3600000; t += step, i++) {
-    for (const [a, e] of ivs) if (t >= a && t < e) bac += per * step / Math.max(step, e - a);
+    for (const [a, e, f] of ivs) if (t >= a && t < e) bac += f * per * step / Math.max(step, e - a);
     bac = Math.max(0, bac - rate * step / 3600000);
     if (bac > peak) { peak = bac; peakT = t; }
     if (t <= realNow) nowBac = bac;
@@ -777,6 +786,11 @@ function render() {
 
   $('sessionInfo').textContent = !start ? '' : ended ? `${clock(start)} – ${clock(state.end)}` : 'od ' + clock(start);
   $('count').textContent = n;
+  {
+    const nSm = b.filter(x => x.sm).length;
+    $('countLbl').textContent = n ? `${pl(n, 'vypité pivo', 'vypitá piva', 'vypitých piv')} · ${dec(litres(b), 1)} l` +
+      (nSm ? ` · z toho ${nSm} ${malych(nSm)}` : '') : 'vypitých piv';
+  }
   $('avg').textContent = fmt(avg);
   const hours = start ? (now - start) / 3600000 : 0;
   $('bph').textContent = hours > 0 ? dec(n / hours, 2) : '0,00';
@@ -879,6 +893,8 @@ function render() {
   if (drinking) {
     const el = now - state.cur;
     $('curNo').textContent = n + 1;
+    $('curSize').textContent = state.curSm ? 'malé pivo' : 'pivo';
+    $('sizeBtn').textContent = state.curSm ? 'Je to velké' : 'Je to malé';
     $('curSince').textContent = clock(state.cur);
     $('curElapsed').textContent = fmt(el);
     const bar = $('bar');
@@ -931,7 +947,7 @@ function renderList() {
     rows.push(`
       <li>
         <span class="n">#${i + 1}</span>
-        <span class="t">${fmt(x.e - x.s)}<small>${clock(x.s)} → ${clock(x.e)}</small></span>
+        <span class="t">${fmt(x.e - x.s)}<small>${clock(x.s)} → ${clock(x.e)}${x.sm ? ' · malé 0,3 l' : ''}</small></span>
         <button class="edit" data-edit="${i}">Upravit</button>
         <button data-del="${i}">Smazat</button>
       </li>`);
@@ -941,7 +957,7 @@ function renderList() {
     // Break before the current beer, then the beer in hand
     if (lastE != null) gapRow(lastE, state.cur, 'pauza', false);
     rows.push(`<li><span class="n">#${b.length + 1}</span>
-      <span class="t">${fmt(now - state.cur)} zatím<small>${clock(state.cur)} → teď · piju</small></span></li>`);
+      <span class="t">${fmt(now - state.cur)} zatím<small>${clock(state.cur)} → teď · piju${state.curSm ? ' malé' : ''}</small></span></li>`);
   } else if (lastE != null) {
     // Current break (or the last one before the session ended)
     gapRow(lastE, now, ended ? 'pauza do konce' : 'pauza', !ended);
@@ -1314,14 +1330,14 @@ $('editArriveBtn').onclick = () => openTimeModal({
 });
 
 function finishCurrent() {
-  state.beers.push({ s: state.cur, e: Math.max(Date.now(), state.cur + 1000) });
-  state.cur = null;
+  state.beers.push(withSize({ s: state.cur, e: Math.max(Date.now(), state.cur + 1000) }, state.curSm));
+  state.cur = null; state.curSm = false;
 }
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
 
 $('nextBtn').onclick = () => {
   vibrate(40);
-  act(`Pivo #${state.beers.length + 1} dopito, další začalo`, () => { finishCurrent(); state.cur = Date.now(); });
+  act(`Pivo #${state.beers.length + 1} dopito, další začalo`, () => { const sm = state.curSm; finishCurrent(); state.cur = Date.now(); state.curSm = sm; });
 };
 $('finishBtn').onclick = () => {
   vibrate(40);
@@ -1329,14 +1345,14 @@ $('finishBtn').onclick = () => {
 };
 $('newBtn').onclick = () => {
   vibrate(20);
-  act('Nové pivo začalo', () => { state.cur = Date.now(); });
+  act('Nové pivo začalo', () => { state.cur = Date.now(); state.curSm = lastSm(); });
 };
 $('newPastBtn').onclick = () => openTimeModal({
   title: 'Nové pivo', text: 'Kdy jsi ho dostal?',
   fields: [{ id: 's', label: 'Začátek', value: Date.now() }],
   onSave: v => {
     const err = checkCurStart(v.s); if (err) return err;
-    act(`Pivo začalo v ${clock(v.s)}`, () => { state.cur = v.s; });
+    act(`Pivo začalo v ${clock(v.s)}`, () => { state.cur = v.s; state.curSm = lastSm(); });
   }
 });
 $('editCurBtn').onclick = () => openTimeModal({
@@ -1348,8 +1364,12 @@ $('editCurBtn').onclick = () => openTimeModal({
   }
 });
 $('cancelCurBtn').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => {
-  act('Aktuální pivo zrušeno', () => { state.cur = null; });
+  act('Aktuální pivo zrušeno', () => { state.cur = null; state.curSm = false; });
 });
+$('sizeBtn').onclick = () => {
+  const sm = !state.curSm;
+  act(sm ? 'Aktuální pivo je malé (0,3 l)' : 'Aktuální pivo je velké (0,5 l)', () => { state.curSm = sm; });
+};
 
 $('pastBtn').onclick = () => {
   const b = sorted();
@@ -1359,9 +1379,11 @@ $('pastBtn').onclick = () => {
   openTimeModal({
     title: 'Přidat dřívější pivo', text: 'Pivo, které už jsi dopil, ale nezapsal.',
     fields: [{ id: 's', label: 'Začátek', value: defStart }, { id: 'e', label: 'Dopito', value: defEnd }],
+    extra: sizeBox(lastSm()),
     onSave: v => {
       const err = checkBeer(v.s, v.e); if (err) return err;
-      act(`Pivo přidáno (${clock(v.s)}–${clock(v.e)})`, () => { state.beers.push({ s: v.s, e: v.e }); });
+      const sm = $('smallChk').checked;
+      act(`${sm ? 'Malé pivo' : 'Pivo'} přidáno (${clock(v.s)}–${clock(v.e)})`, () => { state.beers.push(withSize({ s: v.s, e: v.e }, sm)); });
     }
   });
 };
@@ -1379,11 +1401,14 @@ $('list').onclick = e => {
     return openTimeModal({
       title: `Upravit pivo #${i + 1}`, text: 'Oprav, kdy jsi pivo začal a dopil.',
       fields: [{ id: 's', label: 'Začátek', value: x.s }, { id: 'e', label: 'Dopito', value: x.e }],
+      extra: sizeBox(x.sm),
       onSave: v => {
         const err = checkBeer(v.s, v.e, i); if (err) return err;
+        const sm = $('smallChk').checked;
         act(`Pivo #${i + 1} upraveno`, () => {
           const t = state.beers.find(y => y.s === x.s && y.e === x.e);
           t.s = v.s; t.e = v.e;
+          if (sm) t.sm = true; else delete t.sm;
         });
       }
     });
@@ -1463,7 +1488,10 @@ function shareSummary() {
   const L = [`🍺 Pivní zpráva — ${day}`];
   L.push(s.ended ? `🕒 ${clock(s.start)} – ${clock(state.end)} (${fmt(s.sessionMs)})`
                  : `🕒 Od ${clock(s.start)} (${fmt(s.sessionMs)}) — pořád v hospodě`);
-  L.push(`🍺 Vypito: ${s.n} ${piv(s.n)}${s.drinking ? ' (+1 v ruce)' : ''}`);
+  {
+    const b = sorted(), nSm = b.filter(x => x.sm).length;
+    L.push(`🍺 Vypito: ${s.n} ${piv(s.n)}${nSm ? ` (z toho ${nSm} ${malych(nSm)})` : ''}${s.n ? ` · ${dec(litres(b), 1)} l` : ''}${s.drinking ? ' (+1 v ruce)' : ''}`);
+  }
   if (s.n) {
     L.push(`⏱ Průměr na pivo: ${fmt(s.avg)}`);
     L.push(`🐇 Nejrychlejší: ${fmt(s.fastest)} · 🐢 Nejpomalejší: ${fmt(s.slowest)}`);
@@ -2384,7 +2412,7 @@ $('endBtn').onclick = () => {
       if (v.end > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
       if (v.end <= minT) return `Musí být po ${clock(minT)}.`;
       act('Sezení ukončeno 🏁', () => {
-        if (drinking) { if (countCur) state.beers.push({ s: state.cur, e: v.end }); state.cur = null; }
+        if (drinking) { if (countCur) state.beers.push(withSize({ s: state.cur, e: v.end }, state.curSm)); state.cur = null; state.curSm = false; }
         state.end = v.end;
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });

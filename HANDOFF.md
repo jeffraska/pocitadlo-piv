@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v11`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v12`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -46,6 +46,10 @@ Teď before leaving the app. **New dialogs must use `class="modal"` and get an e
 - **Big counter** with a ring = progress of the current beer vs. the average beer time (red when slower).
 - **Stat tiles with 270° gauges:** avg per beer, beers/hour, session time, avg break, time with / without beer (%),
   fastest, slowest. Each gauge has a "z …" (out of …) scale note.
+- **Small beer (0,3 l):** "Je to malé / Je to velké" switch on the current-beer card; "Malé pivo (0,3 l)" checkbox when
+  adding or editing a beer. The next beer keeps the size of the previous one. Counts, pace, pub rule and beer times
+  count pieces; the counter label and share text show litres and "z toho N malá"; the ‰ estimate uses 0,6× the
+  alcohol for a small beer. Not sent to the table.
 - **Toilet counter** ("💧 +1 Čůrání"): count, time since last, "rozčůráno po pivu #N", avg interval,
   beers per visit; add earlier / remove last. Toilet visits do **not** stop the beer timer (owner's explicit wish).
 - **Pub rule gauge (hospodské pravidlo):** `hours in pub × 2 + 1 = beers`. Target grows continuously;
@@ -124,7 +128,8 @@ state = {
   start: ms | null,      // arrival time (may be before the first beer)
   cur: ms | null,        // start of the beer in hand; null = no beer in hand (break / waiting)
   end: ms | null,        // session ended at (stats freeze here); null = running
-  beers: [{ s: ms, e: ms }],   // finished beers (sort with sorted())
+  curSm: true | undefined,     // the beer in hand is small (0,3 l)
+  beers: [{ s: ms, e: ms, sm?: true }],   // finished beers (sort with sorted()); sm = small 0,3 l
   pees: [ms],            // toilet visits
 }
 ```
