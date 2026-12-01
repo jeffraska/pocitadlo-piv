@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v6`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v7`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -60,8 +60,8 @@ Keep the Teď tab short — new features go to the other tabs unless they're nee
   wait/break row ("čekání na první pivo", "pauza", "pauza do konce"), the beer in hand, Edit / Remove per beer.
 - **Corrections:** every change shows a toast with **ZPĚT** (undo, snapshot-based); "Smazat poslední";
   edit any beer's start/finish; add a past beer; edit arrival / current-beer start / end time.
-- **Share with wife** ("📤 Poslat manželce"): editable Czech summary text → native share, WhatsApp link,
-  SMS, e-mail, copy; "Sdílet jako obrázek" draws a tall report card on a canvas (count ring, status line,
+- **Share with wife** ("📤 Poslat manželce"): editable Czech summary text → system share only
+  (WhatsApp / SMS / e-mail / copy buttons removed on purpose); "Sdílet jako obrázek" draws a tall report card on a canvas (count ring, status line,
   10 stat tiles, toilet card, per-beer bars, timeline) and shares it, or shows it for long-press saving.
 - **History (📚 Historie a statistiky):** "🍺 Uložit a začít nové sezení" moves the ended session into the
   history (undoable). The history sheet shows all-time tiles (beers total / per session, record, fastest beer,
@@ -71,7 +71,7 @@ Keep the Teď tab short — new features go to the other tabs unless they're nee
   current session is shown as "aktuální". "Smazat sezení" still deletes without saving.
 - **Table with friends (👥 Stůl s přáteli):** an encrypted mailbox on **ntfy.sh** (free public pub/sub, no account).
   "Vytvořit stůl" makes a random table id + password; invite link `…/#stul=<id>.<password>` (the `#` part never
-  reaches a server), shown as link, QR code, share / WhatsApp / copy. Opening the link shows a join sheet (name).
+  reaches a server), shown as QR code and link text with the system share button only (no WhatsApp / copy). Opening the link shows a join sheet (name).
   - Topic `https://ntfy.sh/pocitadlo-piv-<id>`. Each message is `v1.<iv>.<ciphertext>` — AES-GCM with a key from
     PBKDF2(password, salt `pocitadlo-piv/<id>`, 100 000 × SHA-256). ntfy.sh only sees scrambled text.
   - Payload = small summary from `myShare()` + `uid` (random per phone, `beerCounter.uid`): name, count, current

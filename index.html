@@ -470,11 +470,7 @@
     <textarea id="shareText" rows="9"></textarea>
     <div class="share-grid">
       <button class="ok" id="shNative">📤 Sdílet…</button>
-      <a class="sec" id="shWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center">WhatsApp</a>
-      <button class="sec" id="shSms">SMS</button>
-      <button class="sec" id="shMail">E-mail</button>
-      <button class="sec" id="shCopy">📋 Kopírovat text</button>
-      <button class="sec" id="shImg">🖼 Sdílet jako obrázek</button>
+      <button class="sec" id="shImg" style="grid-column:1 / -1">🖼 Sdílet jako obrázek</button>
     </div>
     <div class="err" id="shMsg" style="color:var(--green)"></div>
     <div class="row-btns"><button class="sec" id="shClose">Zavřít</button></div>
@@ -493,8 +489,6 @@
       <textarea id="rmLink" class="datatext" rows="2" readonly></textarea>
       <div class="share-grid">
         <button class="ok" id="rmShare">📤 Poslat odkaz…</button>
-        <button class="sec" id="rmCopy">📋 Kopírovat</button>
-        <a class="sec" id="rmWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:12px">WhatsApp</a>
       </div>
     </div>
     <button class="sec scan-btn scan-open" id="rmScan">📷 Naskenovat pozvánku od kamaráda</button>
@@ -1469,7 +1463,6 @@ function shareSummary() {
 function shareMsg(t) { $('shMsg').textContent = t; }
 document.querySelectorAll('.share-open').forEach(btn => btn.onclick = () => {
   $('shareText').value = shareSummary();
-  updateWa();
   prepareReportImage();
   $('shNative').classList.toggle('hidden', !navigator.share);
   shareMsg('');
@@ -1481,28 +1474,8 @@ $('shareModal').onclick = e => { if (e.target.id === 'shareModal') $('shareModal
 const shareTextVal = () => $('shareText').value;
 $('shNative').onclick = async () => {
   try { await navigator.share({ title: 'Pivní zpráva', text: shareTextVal() }); }
-  catch (e) { if (e.name !== 'AbortError') shareMsg('Sdílení tu nefunguje — zkus WhatsApp, SMS nebo Kopírovat.'); }
+  catch (e) { if (e.name !== 'AbortError') shareMsg('Sdílení tu nefunguje — zkus Sdílet jako obrázek.'); }
 };
-const updateWa = () => { $('shWa').href = 'https://wa.me/?text=' + encodeURIComponent(shareTextVal()); };
-$('shareText').addEventListener('input', updateWa);
-$('shSms').onclick = () => {
-  // iOS uses "&body=", Android "?body="; "?&body=" works on both
-  location.href = 'sms:?&body=' + encodeURIComponent(shareTextVal());
-};
-$('shMail').onclick = () => {
-  location.href = 'mailto:?subject=' + encodeURIComponent('Pivní zpráva 🍺') + '&body=' + encodeURIComponent(shareTextVal());
-};
-$('shCopy').onclick = async () => {
-  // Old-style copy first: it works on local files where the clipboard API is often blocked
-  const ta = $('shareText'); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  if (!ok && navigator.clipboard) {
-    try { await Promise.race([navigator.clipboard.writeText(ta.value), new Promise((_, r) => setTimeout(r, 1500))]); ok = true; } catch (e) {}
-  }
-  shareMsg(ok ? 'Zkopírováno ✓ — vlož to do libovolného chatu.' : 'Text je označený — podrž na něm prst a zvol Kopírovat.');
-};
-
 // Picture: draws a full report card on a canvas
 function drawReportCard() {
   const s = sessionStats(), W = 800, H = 1830;
@@ -1717,13 +1690,6 @@ function mergeArchive(list) {
   list.forEach(x => { const k = x.start + '|' + x.end; if (!have.has(k)) { have.add(k); archive.push(x); added++; } });
   archive.sort((a, c) => a.start - c.start);
   return added;
-}
-function copyFrom(ta, msgEl) {
-  ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  if (!ok && navigator.clipboard) navigator.clipboard.writeText(ta.value).then(() => msgEl.textContent = 'Zkopírováno ✓').catch(() => {});
-  msgEl.textContent = ok ? 'Zkopírováno ✓' : 'Text je označený — podrž na něm prst a zvol Kopírovat.';
 }
 
 // ---------- Settings sheet ----------
@@ -2179,7 +2145,6 @@ function openRoomSheet(mode, join) {
     $('rmText').textContent = 'Odkaz platí, dokud stůl neopustíš. Kdo ho má, může přisednout — posílej ho jen kamarádům.';
     const link = roomLink();
     $('rmLink').value = link;
-    $('rmWa').href = 'https://wa.me/?text=' + encodeURIComponent('Přisedni si ke mně v Počítadle piv 🍻 ' + link);
     $('rmShare').classList.toggle('hidden', !navigator.share);
     $('rmQr').innerHTML = '';
     loadQrLib().then(() => {
@@ -2207,10 +2172,9 @@ $('rmGo').onclick = () => {
   else { joinTable(randId(10), randId(16)); openRoomSheet('manage'); }
 };
 $('rmLeave').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => { leaveTable(); closeRoomSheet(); toast('Stůl opuštěn'); });
-$('rmCopy').onclick = () => copyFrom($('rmLink'), $('rmMsg'));
 $('rmShare').onclick = () => {
   navigator.share({ title: 'Počítadlo piv — stůl', text: 'Přisedni si ke mně v Počítadle piv 🍻', url: roomLink() })
-    .catch(e => { if (e.name !== 'AbortError') $('rmMsg').textContent = 'Sdílení tu nejde — použij Kopírovat.'; });
+    .catch(e => { if (e.name !== 'AbortError') $('rmMsg').textContent = 'Sdílení tu nejde — podrž prst na odkazu a zkopíruj ho.'; });
 };
 
 // Opened from an invite link?
