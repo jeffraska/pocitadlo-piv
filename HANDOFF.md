@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v10`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v11`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -32,6 +32,12 @@ All files sit at the repo root on purpose (easy upload from a phone, no `icons/`
 edit arrival · **Více** = menu (share with wife, table with friends, history, settings, install)
 + "Smazat sezení". The start screen keeps only the two start buttons plus a small Stůl / 📷 Skenovat / Historie row.
 Keep the Teď tab short — new features go to the other tabs unless they're needed while drinking.
+
+**Back button / gesture (Android):** each open dialog (`.modal`) gets a history entry via a `MutationObserver`
+on the dialogs' `class`; Back closes the topmost one through `CLOSERS[id]` (scanner also stops the camera,
+history detail goes back to the list first). Closing with the dialog's own button drops the entry with
+`history.go(-n)` (popstate ignored via `ignorePops`). A tab other than Teď has one entry too, so Back goes to
+Teď before leaving the app. **New dialogs must use `class="modal"` and get an entry in `CLOSERS`.**
 
 - **Session flow:** start screen → "🚶 Dorazil jsem, čekám na pivo" (arrived, waiting) or
   "🍺 Už mám pivo" (already have one), with an editable start time.

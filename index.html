@@ -952,8 +952,10 @@ function renderList() {
 
 // ---------- Tabs ----------
 let tab = 'now';
-function showTab(t) {
+function showTab(t, fromBack = false) {
+  const prev = tab;
   tab = t;
+  if (!fromBack && t !== prev) tabHistory(t);
   document.querySelectorAll('#mainView .pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== t));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   window.scrollTo({ top: 0 });
@@ -2414,6 +2416,62 @@ $('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazán
 });
 
 $('startTime').value = toHM(Date.now());
+// ---------- Back button / gesture: close dialogs and leave tabs before leaving the app ----------
+// Every open dialog gets its own history entry and Back closes the topmost one. A dialog closed with its
+// own button drops its entry again (history.go(-n), whose popstate is ignored). A tab other than "Teď"
+// also has one entry, so Back returns to "Teď" first. Only then does Back leave the app.
+const CLOSERS = {
+  modal: closeModal,
+  setModal: () => $('setModal').classList.add('hidden'),
+  shareModal: () => $('shareModal').classList.add('hidden'),
+  imgModal: () => $('imgModal').classList.add('hidden'),
+  roomModal: closeRoomSheet,
+  tsModal: () => $('tsModal').classList.add('hidden'),
+  scanModal: stopScanner,                                  // also turns the camera off
+  // in a session's detail, Back first returns to the list (false = still open)
+  histModal: () => { if (histOpen != null && histOpen >= 0) { openHistory(-1); return false; } closeHistory(); },
+};
+const openStack = [];          // ids of open dialogs, oldest first
+let ignorePops = 0;
+function tabHistory(t) {
+  const st = history.state || {};
+  if (st.pivModal) return;                                 // tabs don't change under an open dialog
+  if (t === 'now') { if (st.pivTab) { ignorePops++; history.back(); } }
+  else if (st.pivTab) history.replaceState({ pivTab: t }, '');
+  else history.pushState({ pivTab: t }, '');
+}
+const dialogObserver = new MutationObserver(() => {
+  const opened = [], closed = [];
+  document.querySelectorAll('.modal').forEach(el => {
+    const open = !el.classList.contains('hidden'), i = openStack.indexOf(el.id);
+    if (open && i < 0) opened.push(el.id);
+    else if (!open && i >= 0) closed.push(el.id);
+  });
+  closed.forEach(id => openStack.splice(openStack.indexOf(id), 1));
+  // One closed and another opened at the same moment (e.g. scanner → join sheet): reuse the entry
+  let swap = Math.min(opened.length, closed.length);
+  opened.forEach(id => {
+    openStack.push(id);
+    if (swap > 0) { swap--; history.replaceState({ pivModal: id }, ''); }
+    else history.pushState({ pivModal: id }, '');
+  });
+  const drop = closed.length - Math.min(opened.length, closed.length);
+  if (drop > 0) { ignorePops++; history.go(-drop); }
+});
+document.querySelectorAll('.modal').forEach(el => dialogObserver.observe(el, { attributes: true, attributeFilter: ['class'] }));
+window.addEventListener('popstate', () => {
+  if (ignorePops > 0) { ignorePops--; return; }
+  const id = openStack[openStack.length - 1];
+  if (id) {
+    openStack.pop();                                       // so the observer doesn't drop another entry
+    if (CLOSERS[id]() === false) { openStack.push(id); history.pushState({ pivModal: id }, ''); }
+    return;
+  }
+  if (state.active && tab !== 'now') showTab('now', true);
+});
+// Entries left over from before a reload mean nothing now
+if (history.state && (history.state.pivModal || history.state.pivTab)) history.replaceState(null, '');
+
 render(); renderList(); renderCharts(); renderTable();
 setInterval(() => { render(); if (roomCfg) renderTable(); }, 1000);
 if (roomCfg) { roomConnect(); roomPush(true); }   // opening the app re-sends the current state
