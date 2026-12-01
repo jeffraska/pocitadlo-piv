@@ -176,7 +176,9 @@
   .dot.on { background: var(--green); }
   .qr { background: #fff; border-radius: 14px; padding: 10px; width: 220px; height: 220px; margin: 4px auto 12px; }
   .qr svg { width: 100%; height: 100%; display: block; }
-  #rmName { width: 60%; }
+  #rmName, #lvName { width: 60%; }
+  #watchView .stat .v { font-size: 21px; white-space: nowrap; }
+  #watchView .stat .k { line-height: 1.25; }
   #tsModal .grid { margin: 10px 0 12px; }
   #tsModal .stat .v { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #tsModal .stat .k { line-height: 1.25; }
@@ -222,6 +224,7 @@
     <button class="sec scan-open">📷 Skenovat</button>
     <button class="sec hist-open">📚 Historie</button>
   </div>
+  <button class="sec watch-open hidden" style="width:100%;margin-bottom:8px">👀 Sledovat</button>
   <button class="sec install-btn hidden" style="width:100%">📲 Nainstalovat aplikaci</button>
 </section>
 
@@ -413,6 +416,8 @@
   <h2>Více</h2>
   <div class="menu">
     <button class="mi share-open">📤 Poslat zprávu manželce<small>souhrn sezení jako text nebo obrázek</small></button>
+    <button class="mi live-open">📡 Živé sledování pro manželku<small id="liveMiSub">manželka uvidí jen pro čtení, jak ti to jde</small></button>
+    <button class="mi watch-open hidden">👀 Sledovat<small>živý pohled na večer někoho jiného</small></button>
     <button class="mi room-open" id="roomOpenMain">👥 Stůl s přáteli<small>uvidíte navzájem svoje piva</small></button>
     <button class="mi hist-open">📚 Historie a statistiky<small>předchozí sezení a rekordy</small></button>
     <button class="mi set-open">⚙️ Nastavení<small>váha, pohlaví, druh piva (pro odhad promile)</small></button>
@@ -422,6 +427,30 @@
     <button class="sec danger" id="resetBtn">Smazat sezení</button>
   </div>
 </div>
+</section>
+
+<!-- Read-only live view of someone else's evening (opened from a #sleduj= link) -->
+<section id="watchView" class="hidden">
+  <div class="current" style="margin-top:6px">
+    <div class="row"><span class="sub" id="wvWho">👀 Živě</span><span class="sub" id="wvAge"></span></div>
+  </div>
+  <div class="count">
+    <div class="num" id="wvCount">–</div>
+    <div class="lbl" id="wvLbl">vypitých piv</div>
+    <div class="ringcap" id="wvState" style="font-size:15px;color:var(--foam);margin-top:8px"></div>
+  </div>
+  <div class="grid" id="wvTiles"></div>
+  <div class="chart" id="wvChart">
+    <h3>Průběh večera</h3>
+    <div class="cap">Klepni na blok pro detail.</div>
+    <div id="wvTimeline"></div>
+    <div class="legend"><span><i style="background:#f5a623"></i>S pivem</span><span><i style="background:#857049"></i>Bez piva</span><span><i style="background:#7cc4e8;border-radius:50%"></i>Záchod</span></div>
+  </div>
+  <p class="sub" style="text-align:center;margin:10px 0 14px">Jen pro čtení. Data přicházejí, když má <span id="wvName2"></span> otevřenou aplikaci.</p>
+  <div class="row-btns">
+    <button class="sec" id="wvBack">← Do mé aplikace</button>
+    <button class="sec danger" id="wvStop">Přestat sledovat</button>
+  </div>
 </section>
 
 <!-- Bottom navigation (only while a session exists) -->
@@ -478,6 +507,7 @@
     <div class="share-grid">
       <button class="ok" id="shNative">📤 Sdílet…</button>
       <button class="sec" id="shImg" style="grid-column:1 / -1">🖼 Sdílet jako obrázek</button>
+      <button class="sec live-open" style="grid-column:1 / -1">📡 Živé sledování — ať to vidí průběžně</button>
     </div>
     <div class="err" id="shMsg" style="color:var(--green)"></div>
     <div class="row-btns"><button class="sec" id="shClose">Zavřít</button></div>
@@ -520,6 +550,28 @@
       <div id="tsChart"></div>
     </div>
     <div class="row-btns" style="margin-top:8px"><button class="sec" id="tsClose">Zavřít</button></div>
+  </div>
+</div>
+
+<!-- Live read-only sharing (drinker's side) -->
+<div class="modal hidden" id="liveModal">
+  <div class="sheet" style="max-height:94vh;overflow-y:auto">
+    <h3>📡 Živé sledování</h3>
+    <p>Pošli manželce odkaz a ona uvidí — jen pro čtení — kolik máš piv, co právě děláš a průběh večera.
+       Data se posílají zašifrovaně přes službu ntfy.sh (drží je 12 hodin), vždy když máš aplikaci otevřenou.</p>
+    <div class="set-row"><label for="lvName">Tvoje jméno</label><input id="lvName" maxlength="20" autocomplete="nickname" placeholder="např. David"></div>
+    <div id="lvOn" class="hidden">
+      <div class="qr" id="lvQr"></div>
+      <textarea id="lvLink" class="datatext" rows="2" readonly></textarea>
+      <div class="share-grid"><button class="ok" id="lvShare">📤 Poslat odkaz…</button></div>
+      <div class="sub" id="lvStatus" style="margin-top:8px"></div>
+    </div>
+    <div class="err" id="lvMsg"></div>
+    <div class="row-btns">
+      <button class="sec" id="lvClose">Zavřít</button>
+      <button class="ok" id="lvStart">Zapnout sledování</button>
+    </div>
+    <button class="sec danger hidden" id="lvStop" style="width:100%;margin-top:10px">Vypnout sledování</button>
   </div>
 </div>
 
@@ -747,6 +799,14 @@ function bacModel(rate) {
 
 // ---------- Rendering ----------
 function render() {
+  // Read-only view of someone else's evening replaces the whole app while open
+  $('watchView').classList.toggle('hidden', !viewing);
+  renderWatchButtons();
+  if (viewing) {
+    ['startView', 'mainView', 'tabs'].forEach(id => $(id).classList.add('hidden'));
+    document.body.classList.remove('tabs-on'); $('sessionInfo').textContent = '';
+    return;
+  }
   $('startView').classList.toggle('hidden', state.active);
   $('mainView').classList.toggle('hidden', !state.active);
   $('tabs').classList.toggle('hidden', !state.active);
@@ -962,7 +1022,7 @@ function showTab(t) {
 }
 $('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); };
 
-function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); roomPush(); renderTable(); }
+function refresh() { save(); render(); renderList(); renderCharts(); renderHistory(); roomPush(); livePush(); renderTable(); }
 
 // ---------- Charts (plain SVG, no internet needed) ----------
 const C_BEER = '#f5a623', C_NONE = '#857049', C_GRID = '#3d2c12', C_SURF = '#2a1e0c';
@@ -1956,7 +2016,7 @@ try { myName = localStorage.getItem(NKEY) || ''; } catch (e) {}
 let peers = {};               // uid -> { ...shared summary, seen: ms of their message }
 try { peers = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) {}
 let es = null, esOpen = false, lastMsgId = null, retryTimer = null, pushTimer = null, lastPush = 0;
-let roomStatus = '', sendErr = '', aesKey = null;
+let roomStatus = '', sendErr = '';
 
 const ALPH = 'abcdefghjkmnpqrstuvwxyz23456789';
 const randId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ALPH[b % ALPH.length]).join('');
@@ -1988,25 +2048,30 @@ function validShare(s) {
 // ----- Encryption (Web Crypto) -----
 const b64 = u8 => { let s = ''; u8.forEach(c => { s += String.fromCharCode(c); }); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function roomKey() {
-  if (aesKey && aesKey.id === roomCfg.id) return aesKey.k;
-  const enc = new TextEncoder(), id = roomCfg.id;
-  const base = await crypto.subtle.importKey('raw', enc.encode(roomCfg.key), 'PBKDF2', false, ['deriveKey']);
-  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('pocitadlo-piv/' + id), iterations: 100000, hash: 'SHA-256' },
-    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-  aesKey = { id, k };
-  return k;
+// Key for a channel { id, key } (table or live sharing). Reads cfg synchronously, so the caller may
+// forget the channel right after calling seal().
+const aesKeys = {};
+function keyFor(cfg) {
+  const id = cfg.id, pass = cfg.key, ck = id + '.' + pass;
+  if (!aesKeys[ck]) aesKeys[ck] = (async () => {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('pocitadlo-piv/' + id), iterations: 100000, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  })();
+  return aesKeys[ck];
 }
-async function seal(obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await roomKey(), new TextEncoder().encode(JSON.stringify(obj)));
+async function seal(obj, cfg = roomCfg) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), k = keyFor(cfg);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await k, new TextEncoder().encode(JSON.stringify(obj)));
   return 'v1.' + b64(iv) + '.' + b64(new Uint8Array(ct));
 }
-async function unseal(text) {
+async function unseal(text, cfg = roomCfg) {
   const m = /^v1\.([A-Za-z0-9+/=]{16})\.([A-Za-z0-9+/=]{20,4000})$/.exec(text);
   if (!m) return null;
+  const k = keyFor(cfg);
   try {
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m[1]) }, await roomKey(), unb64(m[2]));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m[1]) }, await k, unb64(m[2]));
     return JSON.parse(new TextDecoder().decode(pt));
   } catch (e) { return null; }          // wrong password or junk on the topic
 }
@@ -2272,10 +2337,10 @@ function offerJoin(inv) {
   openRoomSheet('join', inv);
 }
 function checkInviteLink() {
-  const inv = parseInvite(location.hash);
-  if (!inv) return;
+  const inv = parseInvite(location.hash), w = parseWatch(location.hash);
+  if (!inv && !w) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-  offerJoin(inv);
+  if (w) startWatching(w); else offerJoin(inv);
 }
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -2331,11 +2396,11 @@ async function scanFrame() {
   scanBusy = false;
 }
 function onScanned(text) {
-  const inv = parseInvite(text);
-  if (!inv) { $('scanMsg').textContent = 'Tohle není pozvánka ke stolu z Počítadla piv.'; return; }
+  const inv = parseInvite(text), w = parseWatch(text);
+  if (!inv && !w) { $('scanMsg').textContent = 'Tohle není pozvánka z Počítadla piv.'; return; }
   vibrate(40);
   stopScanner();
-  offerJoin(inv);
+  if (w) startWatching(w); else offerJoin(inv);
 }
 function stopScanner() {
   clearInterval(scanTimer); scanTimer = null;
@@ -2356,7 +2421,230 @@ document.addEventListener('visibilitychange', () => {
   roomDisconnect(); roomConnect();
   if (Date.now() - lastPush > 15 * 60000) roomPush(true); // lets the others see you're still here
 });
-window.addEventListener('pagehide', () => { if (roomCfg) flushPush(); });
+window.addEventListener('pagehide', () => { if (roomCfg) flushPush(); liveFlush(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { liveFlush(); return; }
+  if (liveCfg && Date.now() - liveLast > 15 * 60000) livePush(true);
+  if (viewing) { watchDisconnect(); watchConnect(); }
+});
+
+// ---------- Live read-only sharing (e.g. for the wife) ----------
+// A separate encrypted ntfy.sh channel with its own link: …/#sleduj=<id>.<password>.
+// The drinker's phone sends the whole evening (times of beers and toilet visits) on every change,
+// grouped for 1,5 s and flushed when the app goes to the background; the viewer only reads.
+const LKEY = 'beerCounter.live', WKEY = 'beerCounter.watch', WDKEY = 'beerCounter.watchData';
+const readJSON = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const writeJSON = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let liveCfg = readJSON(LKEY), liveTimer = null, liveLast = 0, liveErr = '';
+const liveUrl = cfg => NTFY + 'pocitadlo-piv-zive-' + cfg.id;
+const liveLink = () => location.origin + location.pathname + '#sleduj=' + liveCfg.id + '.' + liveCfg.key;
+const parseWatch = text => { const m = /[#&]sleduj=([a-z0-9]{6,32})\.([a-z0-9]{8,64})/.exec(text || ''); return m ? { id: m[1], key: m[2] } : null; };
+
+function livePayload() {
+  const base = { v: 1, name: myName || 'Já', upd: Date.now() };
+  if (!state.active) return { ...base, active: false };
+  return { ...base, active: true, start: sessionStart(), end: state.end ?? null, cur: state.cur,
+           beers: sorted().slice(-40).map(x => [x.s, x.e]),                // well under ntfy's 4 kB per message
+           pees: (state.pees || []).slice().sort((a, c) => a - c).slice(-30) };
+}
+async function publishLive(obj, cfg = liveCfg) {
+  if (!cfg) return false;
+  try {
+    const r = await fetch(liveUrl(cfg), { method: 'POST', body: await seal(obj, cfg), keepalive: true });
+    if (r.status === 429) { liveErr = 'denní limit zpráv ntfy.sh je vyčerpaný'; renderLiveSheet(); return false; }
+    if (!r.ok) throw new Error(r.status);
+    liveLast = Date.now(); liveErr = ''; renderLiveSheet();
+    return true;
+  } catch (e) { liveErr = 'nepodařilo se odeslat, zkusím to znovu'; renderLiveSheet(); return false; }
+}
+function livePush(now = false) {
+  if (!liveCfg) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => { liveTimer = null; publishLive(livePayload()); }, now ? 0 : 1500);
+}
+function liveFlush() { if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; publishLive(livePayload()); } }
+
+// ----- Sheet on the drinker's phone -----
+function renderLiveSheet() {
+  if ($('liveModal').classList.contains('hidden')) return;
+  const on = !!liveCfg;
+  $('lvOn').classList.toggle('hidden', !on);
+  $('lvStart').classList.toggle('hidden', on);
+  $('lvStop').classList.toggle('hidden', !on);
+  if (on) $('lvStatus').textContent = liveErr ? '⚠️ ' + liveErr
+    : liveLast ? `✓ Naposledy odesláno v ${clock(liveLast)}. Posílá se při každé změně, když máš aplikaci otevřenou.` : 'Odesílám…';
+}
+function openLiveSheet() {
+  $('lvName').value = myName; $('lvMsg').textContent = '';
+  $('liveModal').classList.remove('hidden');
+  if (liveCfg) {
+    const link = liveLink();
+    $('lvLink').value = link;
+    $('lvShare').classList.toggle('hidden', !navigator.share);
+    $('lvQr').innerHTML = '';
+    loadQrLib().then(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('lvQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); })
+      .catch(() => { $('lvQr').textContent = 'QR kód se nepodařilo načíst.'; });
+  }
+  renderLiveSheet();
+}
+function saveLiveName() {
+  const v = $('lvName').value.trim().slice(0, 20);
+  if (!v) { $('lvMsg').textContent = 'Napiš svoje jméno, ať manželka ví, koho sleduje. 😉'; return false; }
+  myName = v; try { localStorage.setItem(NKEY, v); } catch (e) {}
+  $('lvMsg').textContent = '';
+  return true;
+}
+document.querySelectorAll('.live-open').forEach(b => b.onclick = () => { $('shareModal').classList.add('hidden'); openLiveSheet(); });
+$('lvClose').onclick = () => $('liveModal').classList.add('hidden');
+$('liveModal').onclick = e => { if (e.target.id === 'liveModal') $('liveModal').classList.add('hidden'); };
+$('lvName').addEventListener('change', () => { if (liveCfg && saveLiveName()) { livePush(true); roomPush(true); } });
+$('lvStart').onclick = () => {
+  if (!saveLiveName()) return;
+  liveCfg = { id: randId(10), key: randId(16) }; writeJSON(LKEY, liveCfg);
+  livePush(true); openLiveSheet();
+};
+$('lvShare').onclick = () => {
+  navigator.share({ title: 'Počítadlo piv — živě', text: `Sleduj živě, jak mi to v hospodě jde 🍺`, url: liveLink() })
+    .catch(e => { if (e.name !== 'AbortError') $('lvMsg').textContent = 'Sdílení tu nejde — podrž prst na odkazu a zkopíruj ho.'; });
+};
+$('lvStop').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => {
+  clearTimeout(liveTimer); liveTimer = null;
+  publishLive({ v: 1, off: true, name: myName, upd: Date.now() });   // the viewer shows "sharing is off"
+  liveCfg = null; liveLast = 0; liveErr = ''; writeJSON(LKEY, null);
+  $('liveModal').classList.add('hidden');
+  toast('Živé sledování vypnuto');
+});
+
+// ----- Read-only viewer -----
+let watchCfg = readJSON(WKEY), watchData = readJSON(WDKEY), viewing = false, wes = null, wesOpen = false, wLastId = null, wRetry = null;
+const okPair = v => Array.isArray(v) && v.length === 2 && v.every(x => typeof x === 'number' && isFinite(x)) && v[1] > v[0];
+function validLive(s) {
+  if (!s || typeof s !== 'object' || typeof s.name !== 'string' || s.name.length > 40 || !okNum(s.upd)) return false;
+  if (s.off) return true;
+  if (typeof s.active !== 'boolean') return false;
+  if (!s.active) return true;
+  return typeof s.start === 'number' && ['end', 'cur'].every(k => okNum(s[k])) &&
+    Array.isArray(s.beers) && s.beers.length <= 100 && s.beers.every(okPair) &&
+    Array.isArray(s.pees) && s.pees.length <= 100 && s.pees.every(x => typeof x === 'number' && isFinite(x));
+}
+function startWatching(cfg) {
+  if (!watchCfg || watchCfg.id !== cfg.id) { watchData = null; wLastId = null; writeJSON(WDKEY, null); }
+  watchCfg = cfg; writeJSON(WKEY, cfg);
+  watchDisconnect();
+  openWatch();
+}
+function openWatch() {
+  if (!watchCfg) return;
+  viewing = true; render(); watchConnect(); renderWatch(); window.scrollTo({ top: 0 });
+}
+function closeWatch() { viewing = false; watchDisconnect(); render(); renderTable(); }
+function watchConnect() {
+  if (!watchCfg || wes || !viewing) return;
+  if (!window.EventSource || !(window.crypto && crypto.subtle)) return;
+  clearTimeout(wRetry);
+  const cfg = watchCfg, src = new EventSource(liveUrl(cfg) + '/sse?since=' + encodeURIComponent(wLastId || '12h'));
+  wes = src; wesOpen = false;
+  let chain = Promise.resolve();
+  src.onopen = () => { if (wes === src) { wesOpen = true; renderWatch(); } };
+  src.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (!m || m.event !== 'message' || typeof m.message !== 'string') return;
+    wLastId = m.id;
+    chain = chain.then(async () => {
+      const d = await unseal(m.message, cfg);
+      if (!d || !validLive(d) || watchCfg !== cfg) return;
+      if (watchData && (watchData.upd || 0) > d.upd) return;               // older than what we have
+      watchData = { ...d, seen: m.time ? m.time * 1000 : Date.now() };
+      writeJSON(WDKEY, watchData); renderWatch(); renderWatchButtons();
+    });
+  };
+  src.onerror = () => {
+    if (wes !== src) return;
+    src.close(); wes = null; wesOpen = false; renderWatch();
+    if (viewing) wRetry = setTimeout(watchConnect, 5000);
+  };
+}
+function watchDisconnect() { clearTimeout(wRetry); if (wes) { wes.close(); wes = null; wesOpen = false; } }
+
+function renderWatchButtons() {
+  const nm = watchData && watchData.name ? watchData.name : 'kamaráda';
+  document.querySelectorAll('.watch-open').forEach(b => {
+    b.classList.toggle('hidden', !watchCfg);
+    b.firstChild.textContent = `👀 Sledovat: ${nm}`;
+  });
+  const sub = $('liveMiSub');
+  if (sub) sub.textContent = liveCfg ? 'zapnuto — klepni pro odkaz nebo vypnutí' : 'manželka uvidí jen pro čtení, jak ti to jde';
+}
+
+// Timeline bar for any session: intervals [{ s, e, no, done }], toilet times, clock range
+function timelineSVG(el, t0, t1, ivs, pees, endLbl) {
+  const W = chartWidth(el), H = 64, pL = 4, pR = 4, top = 14, bh = 26;
+  t1 = Math.max(t1, t0 + 60000);
+  const x = t => pL + (t - t0) / (t1 - t0) * (W - pL - pR);
+  let sv = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh večera">`;
+  sv += `<rect x="${pL + 1}" y="${top}" width="${W - pL - pR - 2}" height="${bh}" rx="4" fill="${C_NONE}"/>`;
+  ivs.forEach(v => {
+    const x0 = x(v.s), w = Math.max(2, x(v.e) - x0 - 2);
+    sv += `<rect x="${x0 + 1}" y="${top}" width="${w}" height="${bh}" rx="4" fill="${C_BEER}" ${v.done ? '' : 'fill-opacity=".6"'}
+            data-tip="${esc(`Pivo #${v.no} · ${fmt(v.e - v.s)}${v.done ? '' : ' (pije)'} · ${clock(v.s)}–${v.done ? clock(v.e) : 'teď'}`)}"/>`;
+    if (w >= 16) sv += `<text x="${x0 + 1 + w / 2}" y="${top + bh / 2 + 4}" text-anchor="middle" style="fill:#2a1800;font-weight:700;pointer-events:none">${v.no}</text>`;
+  });
+  timeTicks(t0, t1).forEach(t => { const tx = x(t); if (tx > 40 && tx < W - 40) sv += `<text x="${tx}" y="${H - 6}" text-anchor="middle">${toHM(t)}</text>`; });
+  pees.filter(p => p >= t0 && p <= t1).forEach(p =>
+    sv += `<circle cx="${x(p)}" cy="${top - 1}" r="5" fill="#7cc4e8" stroke="${C_SURF}" stroke-width="2" data-tip="${esc('Záchod · ' + clock(p))}"/>`);
+  sv += `<text x="${pL}" y="${H - 6}">${toHM(t0)}</text><text x="${W - pR}" y="${H - 6}" text-anchor="end">${esc(endLbl)}</text></svg>`;
+  el.innerHTML = sv;
+}
+
+function renderWatch() {
+  if (!viewing) return;
+  const d = watchData, nm = d && d.name ? d.name : 'kamarád';
+  $('wvWho').textContent = `👀 Živě: ${nm}`;
+  $('wvName2').textContent = nm;
+  const age = d && d.seen ? Date.now() - d.seen : null;
+  $('wvAge').innerHTML = `<span class="dot ${wesOpen ? 'on' : ''}"></span>` + (age == null ? (wesOpen ? 'připojeno' : 'připojuji…')
+    : age < 60000 ? 'aktualizováno teď' : 'aktualizováno před ' + (age < 3600000 ? Math.round(age / 60000) + ' min' : hm(age)));
+  const empty = (num, txt) => {
+    $('wvCount').textContent = num; $('wvState').textContent = txt;
+    $('wvTiles').innerHTML = ''; $('wvChart').classList.add('hidden');
+  };
+  if (!d) return empty('–', `Zatím žádná data. Objeví se, až ${nm} otevře aplikaci.`);
+  if (d.off) return empty('–', 'Sdílení je vypnuté.');
+  if (!d.active) return empty('0', 'Sezení zatím neběží.');
+
+  const beers = d.beers.slice().sort((a, c) => a[0] - c[0]), n = beers.length;
+  const now = d.end != null ? d.end : Date.now(), ms = Math.max(0, now - d.start);
+  const durs = beers.map(b => b[1] - b[0]), sum = durs.reduce((a, c) => a + c, 0);
+  const withMs = sum + (d.cur != null ? Math.max(0, now - d.cur) : 0), withoutMs = Math.max(0, ms - withMs);
+  const r = ruleCheck(n, ms), lastEnd = n ? beers[n - 1][1] : null;
+  $('wvCount').textContent = n;
+  $('wvLbl').textContent = pl(n, 'vypité pivo', 'vypitá piva', 'vypitých piv');
+  $('wvState').textContent = d.end != null ? `🏁 Sezení skončilo v ${clock(d.end)}`
+    : d.cur != null ? `🍺 Pije pivo #${n + 1} · ${fmt(now - d.cur)}`
+    : n ? `🫗 Pauza · ${fmt(now - lastEnd)}` : `⏳ Čeká na první pivo · ${fmt(ms)}`;
+  $('wvTiles').innerHTML = [
+    tile(hm(ms), 'v hospodě', `od ${clock(d.start)}`),
+    tile(ms >= 15 * 60000 ? dec(n / (ms / 3600000), 2) : '—', 'piv za hodinu'),
+    tile(n ? fmt(sum / n) : '—', 'průměr na pivo'),
+    tile(n ? fmt(Math.min(...durs)) : '—', 'nejrychlejší pivo'),
+    tile(fmt(withoutMs), 'čas bez piva', ms ? Math.round(withoutMs / ms * 100) + ' %' : ''),
+    tile(`${d.pees.length}`, `${navstev(d.pees.length)} záchodu`),
+    tile(r.state === 'match' ? '✅ platí' : `${r.diff > 0 ? '+' : '−'}${dec(Math.abs(r.diff))}`, 'hospodské pravidlo', `cíl ${dec(r.target)} piva`),
+    tile(lastEnd ? clock(lastEnd) : '—', 'poslední pivo dopito'),
+  ].join('');
+  $('wvChart').classList.remove('hidden');
+  const ivs = beers.map((b, i) => ({ s: b[0], e: b[1], no: i + 1, done: true }));
+  if (d.cur != null && d.end == null) ivs.push({ s: d.cur, e: now, no: n + 1, done: false });
+  timelineSVG($('wvTimeline'), d.start, now, ivs, d.pees, d.end != null ? 'konec ' + toHM(d.end) : 'teď');
+}
+document.querySelectorAll('.watch-open').forEach(b => b.onclick = () => { $('shareModal').classList.add('hidden'); openWatch(); });
+$('wvBack').onclick = closeWatch;
+$('wvStop').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () => {
+  watchCfg = null; watchData = null; wLastId = null; writeJSON(WKEY, null); writeJSON(WDKEY, null);
+  closeWatch(); toast('Sledování ukončeno');
+});
+$('wvTimeline').addEventListener('pointerdown', tipFromEvent);
+$('wvTimeline').addEventListener('pointermove', tipFromEvent);
 window.addEventListener('online', () => { if (roomCfg) { roomDisconnect(); roomConnect(); } });
 
 // ---------- End / resume session ----------
@@ -2415,8 +2703,11 @@ $('resetBtn').onclick = e => tapTwice(e.currentTarget, 'Klepni znovu pro smazán
 
 $('startTime').value = toHM(Date.now());
 render(); renderList(); renderCharts(); renderTable();
-setInterval(() => { render(); if (roomCfg) renderTable(); }, 1000);
+setInterval(() => { render(); if (roomCfg) renderTable(); if (viewing) renderWatch(); }, 1000);
 if (roomCfg) { roomConnect(); roomPush(true); }   // opening the app re-sends the current state
+if (liveCfg) livePush(true);
+// Someone who only follows (and isn't counting themselves) lands straight in the read-only view
+if (watchCfg && !state.active && !parseWatch(location.hash) && !parseInvite(location.hash)) openWatch();
 checkInviteLink();
 
 // ---------- Installable app (PWA) ----------

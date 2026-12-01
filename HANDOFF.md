@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v8`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v9`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -93,6 +93,19 @@ Keep the Teď tab short — new features go to the other tabs unless they're nee
     horizontal bars of beers per person coloured by pub-rule state. Live-updates while open.
   - Testing locally: app on `localhost:PORT`, invite link on `127.0.0.1:PORT` (different storage = different
     person). Closing a test tab kills it harder than locking a phone — wait ~2 s after a tap before closing.
+- **Live read-only sharing (📡 Živé sledování pro manželku):** Více menu and the "Poslat manželce" sheet.
+  "Zapnout sledování" creates a separate channel `{ id, key }` (`beerCounter.live`); link `…/#sleduj=<id>.<key>`
+  with QR + system share. Topic `https://ntfy.sh/pocitadlo-piv-zive-<id>`, same encryption as the table
+  (`seal(obj, cfg)` / `unseal(text, cfg)`, key per channel via `keyFor`). Payload `livePayload()`: name, start,
+  end, cur, last 40 beers as `[s, e]`, last 30 toilet times (stays under ntfy's 4 kB). Sent like the table
+  (1,5 s grouping, flush on background, on app start). "Vypnout sledování" sends `{ off: true }`.
+  - **Viewer:** opening a `#sleduj=` link (or scanning it with the in-app scanner) shows `#watchView` instead
+    of the app — count, what they're doing now, 8 tiles, timeline (`timelineSVG`), "aktualizováno před X".
+    No controls except "← Do mé aplikace" and "Přestat sledovat". Saved in `beerCounter.watch` (+ last data in
+    `beerCounter.watchData`); if the phone has no own session running, the app opens straight into the viewer,
+    otherwise "👀 Sledovat: <name>" appears on the start screen and in Více.
+  - Each change sends one message to the table and one to the live channel — still well within ntfy's
+    250 / day / IP for one evening.
 - **Export / Import: removed on purpose** (owner's request, 2026-12). There is no backup or transfer of data
   between browsers / phones any more; don't bring it back unless asked.
 - **In-app QR scanner (📷):** start screen row and the table sheet. Camera via `getUserMedia` (back camera),
