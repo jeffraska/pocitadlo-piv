@@ -925,7 +925,7 @@ function render() {
     }
   }
 
-  $('undoBtn').disabled = n === 0;
+  $('undoBtn').disabled = n === 0 && !drinking;
 }
 
 function renderList() {
@@ -1389,7 +1389,13 @@ $('pastBtn').onclick = () => {
 };
 
 $('undoBtn').onclick = () => {
-  const b = sorted(); if (!b.length) return;
+  const b = sorted();
+  // The newest beer is the one in hand: remove it, the finished ones stay finished
+  if (state.cur != null) {
+    act(`Pivo #${b.length + 1} (v ruce) smazáno`, () => { state.cur = null; state.curSm = false; });
+    return;
+  }
+  if (!b.length) return;
   const last = b[b.length - 1];
   act(`Pivo #${b.length} smazáno`, () => { state.beers = state.beers.filter(x => x !== last); });
 };

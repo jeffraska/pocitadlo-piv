@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v13`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v14`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -70,7 +70,8 @@ Teď before leaving the app. **New dialogs must use `class="modal"` and get an e
   3. "Čas na pivo" — bar per beer + dashed average; current beer as a dimmer "teď" bar.
 - **Beer list ("Piva")** at the bottom: **newest first** (owner reverted an oldest-first change), with every
   wait/break row ("čekání na první pivo", "pauza", "pauza do konce"), the beer in hand, Edit / Remove per beer.
-- **Corrections:** every change shows a toast with **ZPĚT** (undo, snapshot-based); "Smazat poslední";
+- **Corrections:** every change shows a toast with **ZPĚT** (undo, snapshot-based); "Smazat poslední" (removes the beer
+  in hand first, if any — it used to delete the last finished one, so the beer in hand looked like it "became" it);
   edit any beer's start/finish; add a past beer; edit arrival / current-beer start / end time.
 - **Share with wife** ("📤 Poslat manželce"): editable Czech summary text → system share only
   (WhatsApp / SMS / e-mail / copy buttons removed on purpose); "Sdílet jako obrázek" draws a tall report card on a canvas (count ring, status line,
