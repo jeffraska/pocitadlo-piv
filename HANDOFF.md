@@ -16,7 +16,7 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v12`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v13`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
@@ -53,7 +53,9 @@ Teď before leaving the app. **New dialogs must use `class="modal"` and get an e
 - **Toilet counter** ("💧 +1 Čůrání"): count, time since last, "rozčůráno po pivu #N", avg interval,
   beers per visit; add earlier / remove last. Toilet visits do **not** stop the beer timer (owner's explicit wish).
 - **Pub rule gauge (hospodské pravidlo):** `hours in pub × 2 + 1 = beers`. Target grows continuously;
-  within ±0,5 beer = "platí" (green), behind = orange, ahead = blue. Shows when the next beer is "due".
+  within ±0,5 beer = "platí" (green), behind = orange, ahead = blue. Shows when the next beer is "due":
+  exactly by the rule, `arrival + beers / 2 h` (the ±0,5 tolerance is only for the colour; it used to be
+  `(beers − 0,5) / 2`, which showed every deadline 15 min early — a user reported it).
   After the session ends it shows a final verdict instead of advice. (It was briefly implemented the
   other way round — `beers × 2 + 1 = hours` — the owner corrected it.)
 - **End session** ("⏹ Ukončit sezení"): sheet with end time + checkbox "count the beer in hand as finished"

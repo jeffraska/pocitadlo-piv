@@ -859,12 +859,12 @@ function render() {
     $('ruleNum').textContent = n;
     $('ruleOf').textContent = `z ${dec(r.target)}`;
     $('ruleEq').textContent = `${hm(sessionMs)} × 2 + 1 = ${dec(r.target)} piva`;
-    // Next beer "due": the moment the target passes n + 0.5 (status would turn "behind"),
-    // i.e. hours × 2 + 1 = n + 0.5  →  hours = (n − 0.5) / 2.
-    const due = start != null ? start + Math.max(0, (n - 0.5) / 2) * 3600000 : null;
+    // Next beer due exactly by the rule: hours × 2 + 1 = n + 1  →  hours = n / 2.
+    // (The ±0,5 tolerance only affects the colour, not this time.)
+    const due = start != null ? start + n / 2 * 3600000 : null;
     $('ruleNext').textContent = ended ? `Měl jsi ${n} ${piv(n)}.`
       : due == null ? '' : due > now ? `Pivo #${n + 1} dopij do ${clock(due)}, ať držíš pravidlo.`
-      : `Pivo #${n + 1} mělo být dopité v ${clock(due)}.`;
+      : `Podle pravidla jsi měl pivo #${n + 1} dopít do ${clock(due)}.`;
     const st = $('ruleStatus');
     // After the session ends, show a final verdict instead of live advice
     const dd = +Math.abs(r.diff).toFixed(1), d1 = dec(dd);
