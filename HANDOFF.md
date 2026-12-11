@@ -14,16 +14,20 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
+| `index.html` | Markup only (all screens and dialogs) + the `<script>` tags in load order. |
+| `css/style.css` | All styles. |
+| `js/version.js` | **`BUILD = { v, date }` — bump on every change** (see Deploying). Shown in Více / start screen; also the service worker's cache name. |
+| `js/*.js` | The app, split by area (see Code map). Plain scripts, **not modules**: they share globals and run in the order of the `<script>` tags, so top-level code may only use things from the same or earlier files. |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v15`) whenever you change cached files.** |
+| `sw.js` | Service worker: page, `css/` and `js/` network-first (they always update together) with cached fallback; icons, manifest and QR libraries cache-first. Cache name = `pocitadlo-piv-v<BUILD.v>` via `importScripts('js/version.js')`; a new file must be added to `APP`/`FILES`. |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
 | `worker/` | Cloudflare Worker + D1 that stores the table's encrypted summaries (`index.js`, `schema.sql`, `wrangler.toml`). **Not** part of the Pages site; deployed separately with wrangler (see below). |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
-| `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
+| `icon.svg` | Source icon (foamy beer mug on dark brown). Also used as the favicon. |
 | `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
 
-All files sit at the repo root on purpose (easy upload from a phone, no `icons/` folder).
+Icons, manifest, `sw.js` and the QR libraries sit at the repo root; the app's own code is in `css/` and `js/` (split from one
+2 600-line `index.html` in 2026-12).
 
 ## What the app does
 
@@ -159,7 +163,12 @@ archive = [{ start: ms, end: ms, beers: [{ s, e }], pees: [ms] }]
 - Each browser / origin has its own storage — moving between the local file, the artifact and GitHub Pages
   is not possible (export / import was removed).
 
-## Code map (inside `index.html` `<script>`)
+## Code map (`js/`, in load order)
+
+`version.js` → `core.js` (state, helpers, gauges, pub rule, settings, alcohol) → `render.js` (main screen, list, tabs)
+→ `charts.js` → `actions.js` (validation, undo toast, tapTwice, time editor, beer + toilet actions) → `share.js`
+(share text/picture, saveFile, settings sheet) → `history.js` → `table.js` (ntfy.sh + Cloudflare store, table stats,
+scanner) → `app.js` (end/resume, Back button, version/update check, PWA, startup). In detail:
 
 `load/save` → time helpers (`fmt`, `clock` (cs-CZ), `toHM`, **`fromHM`**, `pl`/`piv` Czech plurals, `dec`
 decimal comma) → `sessionStart`, `isEnded`, `nowT` → gauges (`setGauge`) → pub rule (`ruleCheck`, `hm`) →
@@ -205,8 +214,9 @@ gh repo create pocitadlo-piv --public --source . --push
 gh api -X POST repos/{owner}/pocitadlo-piv/pages -f "source[branch]=main" -f "source[path]=/"
 ```
 
-For later updates: change files, **bump `CACHE` in `sw.js`**, commit, push. Installed apps pick up the new
-page on next online launch (page is network-first).
+For later updates: change files, **bump `BUILD.v` and set `BUILD.date` in `js/version.js`**, commit, push. Installed
+apps load the new page and scripts on next online launch (network-first); an open app offers "🔄 Aktualizovat na
+verzi N" in Více / on the start screen (it fetches the deployed `js/version.js` on start and every 10 min on return).
 
 ### Worker (Cloudflare)
 
