@@ -16,8 +16,9 @@ continue in Claude Code. Everything here is a static site: no build step, no dep
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JS in one file (~1 800 lines). |
 | `manifest.webmanifest` | PWA manifest (name, colours, icons, `display: standalone`). |
-| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v14`) whenever you change cached files.** |
+| `sw.js` | Service worker: page network-first with cached fallback, assets cache-first. **Bump `CACHE` (currently `pocitadlo-piv-v15`) whenever you change cached files.** |
 | `jsqr.js` | jsQR 1.4.0 (Apache-2.0), minified with esbuild, global `jsQR`. QR decoder for the in-app scanner where `BarcodeDetector` is missing (iPhone); loaded on demand. |
+| `worker/` | Cloudflare Worker + D1 that stores the table's encrypted summaries (`index.js`, `schema.sql`, `wrangler.toml`). **Not** part of the Pages site; deployed separately with wrangler (see below). |
 | `qrcode.js` | qrcode-generator 2.0.4 (MIT), global `qrcode`. Loaded on demand for the invite QR code. |
 | `icon.svg` | Source icon (foamy beer mug on dark brown). Also inlined as a data-URI favicon in `index.html`. |
 | `icon-32/180/192/512.png`, `maskable-512.png` | Rendered from `icon.svg` (`rsvg-convert -w N -h N icon.svg -o icon-N.png`). Full-bleed background, so it also works as maskable. |
@@ -104,6 +105,15 @@ Teď before leaving the app. **New dialogs must use `class="modal"` and get an e
     "📊 Statistiky stolu" sheet (`renderTableStats`): total, per head, most beers, best pace (≥ 15 min),
     fastest beer, slowest average, table pace, longest in pub, pub rule met X of N, toilet total + most;
     horizontal bars of beers per person coloured by pub-rule state. Live-updates while open.
+  - **Permanent store (Cloudflare):** `STORE` = `https://pocitadlo-piv.jeffraska.workers.dev` (Worker `worker/index.js`
+    + D1 database `pocitadlo-piv`). Every send goes to ntfy.sh **and** `PUT /t/<table>/<uid>` (same encrypted text);
+    leaving = `DELETE`. The app loads `GET /t/<table>` on start, on return to the app and every 30 s while open, so a
+    full ntfy.sh limit or its 12 h memory doesn't matter any more. A phone's row can only be changed with its secret
+    `X-Key` (`beerCounter.wkey`, only a hash is stored). Limits against abuse (the address is public): 120 requests /
+    min per IP (rate-limit binding), 40 new rows / day per IP, 60 people per table, ~6 kB per row, browsers only from
+    `ORIGINS` (GitHub Pages + localhost:8765 for testing); a daily cron deletes rows not updated for 30 days.
+    On the free plan a used-up limit only makes requests fail until the next day — no bill. **Personal history is
+    not stored there on purpose** (owner decided, 2026-12). Setting `STORE = ''` switches back to ntfy.sh only.
   - Testing locally: app on `localhost:PORT`, invite link on `127.0.0.1:PORT` (different storage = different
     person). Closing a test tab kills it harder than locking a phone — wait ~2 s after a tap before closing.
 - **Live read-only sharing for the wife: removed on purpose** (owner found it useless, 2026-12). It existed
@@ -197,6 +207,19 @@ gh api -X POST repos/{owner}/pocitadlo-piv/pages -f "source[branch]=main" -f "so
 
 For later updates: change files, **bump `CACHE` in `sw.js`**, commit, push. Installed apps pick up the new
 page on next online launch (page is network-first).
+
+### Worker (Cloudflare)
+
+```powershell
+cd worker
+npx wrangler@4 login                         # once, opens the browser
+npx wrangler@4 deploy                        # after changing index.js / wrangler.toml
+npx wrangler@4 d1 execute pocitadlo-piv --remote --file schema.sql   # schema (already done)
+npx wrangler@4 dev --port 8787               # local test; set STORE to http://127.0.0.1:8787 meanwhile
+```
+
+Local dev first needs `npx wrangler@4 d1 execute pocitadlo-piv --local --file schema.sql`. Changing the app's site
+address means updating `ORIGINS` in `wrangler.toml` and redeploying.
 
 ## Ideas the owner may ask for next
 

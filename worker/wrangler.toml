@@ -1,0 +1,22 @@
+name = "pocitadlo-piv"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# Sites allowed to call the Worker from a browser (comma separated)
+[vars]
+ORIGINS = "https://jeffraska.github.io,http://localhost:8765,http://127.0.0.1:8765"
+
+# Daily cleanup of tables not touched for 30 days
+[triggers]
+crons = ["17 4 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pocitadlo-piv"
+database_id = "190adf57-c00d-4087-a626-98d38235cb58"
+
+# Requests per IP address
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }

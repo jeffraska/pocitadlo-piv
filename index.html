@@ -1985,6 +1985,11 @@ $('hdDel').onclick = e => tapTwice(e.currentTarget, 'Jistě? Klepni znovu', () =
 // quick changes are grouped into one message and there is no background heartbeat.
 const RKEY = 'beerCounter.room', PKEY = 'beerCounter.roomPeers', NKEY = 'beerCounter.name', UKEY = 'beerCounter.uid';
 const NTFY = 'https://ntfy.sh/', KEEP = 12 * 3600000;
+// Permanent store (Cloudflare Worker + D1, see worker/): keeps everyone's latest encrypted summary for
+// good, so nothing depends on ntfy.sh's 12 h memory or its daily limit. ntfy.sh stays for instant updates.
+const STORE = 'https://pocitadlo-piv.jeffraska.workers.dev';   // empty = ntfy.sh only
+const WKEY = 'beerCounter.wkey';
+let storeTimer = null;
 let roomCfg = null;           // { id, key }
 try { roomCfg = JSON.parse(localStorage.getItem(RKEY)); } catch (e) {}
 let myName = '';
@@ -1999,6 +2004,9 @@ const randId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => A
 let myUid = null;             // random id of this phone (travels only inside the encrypted message)
 try { myUid = localStorage.getItem(UKEY); } catch (e) {}
 if (!myUid) { myUid = randId(12); try { localStorage.setItem(UKEY, myUid); } catch (e) {} }
+let myWriteKey = null;        // secret that lets only this phone overwrite its own row in the store
+try { myWriteKey = localStorage.getItem(WKEY); } catch (e) {}
+if (!myWriteKey) { myWriteKey = randId(24); try { localStorage.setItem(WKEY, myWriteKey); } catch (e) {} }
 const roomLink = () => location.origin + location.pathname + '#stul=' + roomCfg.id + '.' + roomCfg.key;
 const topicUrl = () => NTFY + 'pocitadlo-piv-' + roomCfg.id;
 const lidi = n => pl(n, 'člověk', 'lidé', 'lidí');
@@ -2063,14 +2071,7 @@ function roomConnect() {
     lastMsgId = m.id;
     const room0 = roomCfg && roomCfg.id;
     chain = chain.then(async () => {
-      const s = await unseal(m.message);
-      if (!s || !roomCfg || roomCfg.id !== room0 || typeof s.uid !== 'string' || s.uid === myUid) return;
-      if (s.left) delete peers[s.uid];
-      else if (validShare(s)) {
-        const old = peers[s.uid];
-        if (!old || (old.upd || 0) <= (s.upd || 0)) peers[s.uid] = { ...s, seen: m.time ? m.time * 1000 : Date.now() };
-      }
-      savePeers(); renderTable();
+      if (applyMsg(await unseal(m.message), room0, m.time ? m.time * 1000 : Date.now())) { savePeers(); renderTable(); }
     });
   };
   src.onerror = () => {
@@ -2082,18 +2083,71 @@ function roomConnect() {
     retryTimer = setTimeout(roomConnect, 5000);
   };
 }
+// One decrypted summary from ntfy.sh or the store; true when something changed
+function applyMsg(s, room0, seen) {
+  if (!s || !roomCfg || roomCfg.id !== room0 || typeof s.uid !== 'string' || s.uid === myUid) return false;
+  if (s.left) { if (!peers[s.uid]) return false; delete peers[s.uid]; return true; }
+  if (!validShare(s)) return false;
+  const old = peers[s.uid];
+  if (old && (old.upd || 0) > (s.upd || 0)) return false;
+  if (old && old.upd === s.upd) { if (seen > (old.seen || 0)) old.seen = seen; return false; }
+  peers[s.uid] = { ...s, seen };
+  return true;
+}
+
+// ----- Permanent store: load everyone on start, on return to the app and every 30 s while open -----
+async function storeLoad() {
+  if (!STORE || !roomCfg) return;
+  const room0 = roomCfg.id;
+  try {
+    const r = await fetch(`${STORE}/t/${room0}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+    let changed = false;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      if (!row || typeof row.data !== 'string' || row.uid === myUid) continue;
+      const msg = await unseal(row.data);
+      if (msg && msg.uid !== row.uid) continue;        // a row must carry its own phone's data
+      if (applyMsg(msg, room0, Number(row.upd) || Date.now())) changed = true;
+    }
+    if (roomStatus === 'spojení přerušeno, zkouším znovu…' || roomStatus === 'offline') roomStatus = '';
+    if (changed) { savePeers(); renderTable(); }
+  } catch (e) { /* offline: ntfy.sh or the next attempt will catch up */ }
+}
+function storePoll() {
+  clearInterval(storeTimer); storeTimer = null;
+  if (!STORE || !roomCfg) return;
+  storeLoad();
+  storeTimer = setInterval(() => { if (!document.hidden) storeLoad(); }, 30000);
+}
+async function storeSave(cfg, sealed, left) {
+  if (!STORE || !cfg) return false;
+  try {
+    const r = await fetch(`${STORE}/t/${cfg.id}/${myUid}`, {
+      method: left ? 'DELETE' : 'PUT', body: left ? undefined : sealed, keepalive: true,
+      headers: { 'X-Key': myWriteKey, 'Content-Type': 'text/plain' } });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
 function roomDisconnect() { clearTimeout(retryTimer); if (es) { es.close(); es = null; esOpen = false; } }
 
 // ----- Sending: changes are grouped for 1,5 s; sent at once when the app goes to the background -----
 async function publish(obj) {
   if (!roomCfg) return false;
+  const cfg = roomCfg, sealed = await seal({ ...obj, uid: myUid });
+  const saved = storeSave(cfg, sealed, !!obj.left);       // cfg: leaveTable() forgets the table meanwhile
+  let err = '';
   try {
-    const r = await fetch(topicUrl(), { method: 'POST', body: await seal({ ...obj, uid: myUid }), keepalive: true });
-    if (r.status === 429) { sendErr = 'denní limit zpráv ntfy.sh je vyčerpaný'; renderTable(); return false; }
-    if (!r.ok) throw new Error(r.status);
-    lastPush = Date.now(); sendErr = ''; renderTable();
-    return true;
-  } catch (e) { sendErr = 'nepodařilo se odeslat, zkusím to znovu'; renderTable(); return false; }
+    const r = await fetch(NTFY + 'pocitadlo-piv-' + cfg.id, { method: 'POST', body: sealed, keepalive: true });
+    if (r.status === 429) err = 'denní limit zpráv ntfy.sh je vyčerpaný';
+    else if (!r.ok) throw new Error(r.status);
+  } catch (e) { err = 'nepodařilo se odeslat, zkusím to znovu'; }
+  // With the store, a full ntfy.sh limit only delays the others by up to 30 s
+  if (await saved) err = '';
+  if (!err) lastPush = Date.now();
+  sendErr = err; renderTable();
+  return !err;
 }
 function roomPush(now = false) {
   if (!roomCfg) return;
@@ -2107,13 +2161,13 @@ function joinTable(id, key) {
   if (!roomCfg || roomCfg.id !== id) { peers = {}; savePeers(); lastMsgId = null; }
   roomCfg = { id, key };
   try { localStorage.setItem(RKEY, JSON.stringify(roomCfg)); } catch (e) {}
-  roomConnect();
+  roomConnect(); storePoll();
   roomPush(true);
   renderTable();
 }
 function leaveTable() {
   clearTimeout(pushTimer); pushTimer = null;
-  roomDisconnect();
+  roomDisconnect(); clearInterval(storeTimer); storeTimer = null;
   // Lets the others drop you from their list. publish() reads the table and key synchronously,
   // so forgetting the table right after the call is safe.
   if (roomCfg) publish({ left: true });
@@ -2389,7 +2443,7 @@ document.addEventListener('visibilitychange', () => {
   if (!roomCfg) return;
   if (document.hidden) { flushPush(); return; }           // a tap right before locking still gets out
   // The stream died while the phone slept: reopen it from the last message we have
-  roomDisconnect(); roomConnect();
+  roomDisconnect(); roomConnect(); storeLoad();
   if (Date.now() - lastPush > 15 * 60000) roomPush(true); // lets the others see you're still here
 });
 window.addEventListener('pagehide', () => { if (roomCfg) flushPush(); });
@@ -2508,7 +2562,7 @@ if (history.state && (history.state.pivModal || history.state.pivTab)) history.r
 
 render(); renderList(); renderCharts(); renderTable();
 setInterval(() => { render(); if (roomCfg) renderTable(); }, 1000);
-if (roomCfg) { roomConnect(); roomPush(true); }   // opening the app re-sends the current state
+if (roomCfg) { roomConnect(); storePoll(); roomPush(true); }   // opening the app re-sends the current state
 checkInviteLink();
 
 // ---------- Installable app (PWA) ----------
