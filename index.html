@@ -379,15 +379,17 @@
   </div>
 </div>
 
-<!-- Picture viewer: fallback when the phone can't share images from this page -->
+<!-- Picture viewer: share the picture, or save it and send it from the gallery -->
 <div class="modal hidden" id="imgModal" style="z-index:15">
   <div class="sheet" style="max-height:94vh;overflow-y:auto">
-    <h3>Uložit obrázek</h3>
-    <p><b>Podrž prst na obrázku</b> a zvol <b>Uložit do Fotek</b> / <b>Stáhnout obrázek</b> / <b>Sdílet</b>.
-       Pak ho pošli manželce z galerie.</p>
+    <h3>Pivní zpráva jako obrázek</h3>
+    <p id="imgHint"></p>
     <img id="imgView" alt="Obrázek s pivní zprávou" style="width:100%;border-radius:12px;display:block;margin-bottom:12px;-webkit-touch-callout:default">
     <div class="row-btns">
+      <button class="sec" id="imgShare" style="color:var(--amber2)">📤 Sdílet</button>
       <button class="sec" id="imgDl" style="color:var(--amber2)">⬇ Uložit obrázek</button>
+    </div>
+    <div class="row-btns" style="margin-top:10px">
       <button class="sec" id="imgClose">Zavřít</button>
     </div>
     <div class="err" id="imgMsg" style="color:var(--green)"></div>

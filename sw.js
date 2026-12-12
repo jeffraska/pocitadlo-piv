@@ -12,14 +12,16 @@ const FILES = APP.concat(['./manifest.webmanifest', './icon.svg',
                './qrcode.js', './jsqr.js']);
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-const networkFirst = (req, key) => fetch(req)
+// cache: 'no-cache' asks the server every time (GitHub Pages would otherwise let the browser reuse a file
+// for 10 minutes), so a new version never runs with some of the old scripts.
+const networkFirst = (req, key) => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
   .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return res; })
   .catch(() => caches.match(key));
 self.addEventListener('fetch', e => {

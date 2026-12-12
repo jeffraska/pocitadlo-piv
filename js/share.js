@@ -273,21 +273,23 @@ async function saveFile(name, data, mime, msgEl) {
     say('Pokud se nic neuložilo, použij Kopírovat (nebo podrž prst na obrázku).');
   } catch (e) { say('Ukládání tu nejde — použij radši Kopírovat.'); }
 }
+// The picture opens in its own sheet with Share and Save. Some browsers (Opera for Android) claim they
+// can share files but hand the share menu only empty text — then Save + sending from the gallery works.
+const canShareImg = () => {
+  try { return !!(reportImg && navigator.canShare && navigator.canShare({ files: [reportImg.file] })); } catch (e) { return false; }
+};
 $('shImg').onclick = () => {
   if (!reportImg) prepareReportImage();
   if (!reportImg) { shareMsg('Na tomhle zařízení se obrázek nepodařilo vytvořit.'); return; }
-  const files = [reportImg.file];
-  // Opera for Android says it can share files but passes only text to the share menu,
-  // so it gets the save dialog (long-press / download) instead.
-  const brokenFiles = /\bOPR\//.test(navigator.userAgent);
-  let canFiles = false;
-  try { canFiles = !brokenFiles && !!(navigator.canShare && navigator.canShare({ files })); } catch (e) {}
-  if (canFiles) {
-    navigator.share({ files })                            // called straight from the tap; no title, some apps then drop the file
-      .catch(e => { if (e.name !== 'AbortError') showImageToSave(); });
-  } else {
-    showImageToSave();                                    // long-press to save works everywhere
-  }
+  const share = canShareImg();
+  $('imgShare').classList.toggle('hidden', !share);
+  $('imgHint').innerHTML = (share ? 'Pošli ho přes <b>Sdílet</b>. Když v nabídce sdílení obrázek chybí, dej ' : 'Dej ') +
+    '<b>Uložit obrázek</b> (nebo podrž prst na obrázku) a pošli ho manželce z galerie.';
+  showImageToSave();
+};
+$('imgShare').onclick = () => {
+  navigator.share({ files: [reportImg.file] })            // called straight from the tap; no title, some apps then drop the file
+    .catch(e => { if (e.name !== 'AbortError') $('imgMsg').textContent = 'Sdílení nevyšlo — dej Uložit obrázek.'; });
 };
 $('imgClose').onclick = () => $('imgModal').classList.add('hidden');
 
