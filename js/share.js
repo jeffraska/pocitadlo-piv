@@ -277,10 +277,13 @@ $('shImg').onclick = () => {
   if (!reportImg) prepareReportImage();
   if (!reportImg) { shareMsg('Na tomhle zařízení se obrázek nepodařilo vytvořit.'); return; }
   const files = [reportImg.file];
+  // Opera for Android says it can share files but passes only text to the share menu,
+  // so it gets the save dialog (long-press / download) instead.
+  const brokenFiles = /\bOPR\//.test(navigator.userAgent);
   let canFiles = false;
-  try { canFiles = !!(navigator.canShare && navigator.canShare({ files })); } catch (e) {}
+  try { canFiles = !brokenFiles && !!(navigator.canShare && navigator.canShare({ files })); } catch (e) {}
   if (canFiles) {
-    navigator.share({ files, title: 'Pivní zpráva' })     // called straight from the tap
+    navigator.share({ files })                            // called straight from the tap; no title, some apps then drop the file
       .catch(e => { if (e.name !== 'AbortError') showImageToSave(); });
   } else {
     showImageToSave();                                    // long-press to save works everywhere
