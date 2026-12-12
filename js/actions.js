@@ -24,6 +24,26 @@ function checkCurStart(t) {
   if (clash >= 0) return `Musí být po dopití piva #${clash + 1} (${clock(b[clash].e)}).`;
   return null;
 }
+// The time box has minute precision, so 20:30 typed for a beer that follows one finished at
+// 20:30:45 would clash with it. A time in the same minute as a neighbour's edge snaps onto that edge.
+const sameMin = (a, c) => Math.floor(a / 60000) === Math.floor(c / 60000);
+function snapBeer(s, e, ignore = -1) {
+  if (state.start != null && s < state.start && sameMin(s, state.start)) s = state.start;
+  if (isEnded() && e > state.end && sameMin(e, state.end)) e = state.end;
+  sorted().forEach((x, i) => {
+    if (i === ignore) return;
+    if (s < x.e && s > x.s && sameMin(s, x.e)) s = x.e;
+    if (e > x.s && e < x.e && sameMin(e, x.s)) e = x.s;
+  });
+  if (state.cur != null && e > state.cur && sameMin(e, state.cur)) e = state.cur;
+  return { s, e };
+}
+function snapCur(t) {
+  if (state.start != null && t < state.start && sameMin(t, state.start)) t = state.start;
+  const b = sorted(), last = b.length ? b[b.length - 1].e : null;
+  if (last != null && t < last && sameMin(t, last)) t = last;
+  return t;
+}
 const beforeArrival = () => `To je před tvým příchodem (${clock(state.start)}). Nejdřív použij „Upravit čas příchodu“.`;
 
 // ---------- Toast with undo ----------
@@ -101,8 +121,10 @@ function resolveModalTimes() {
     const v = $('f_' + f.id).value;
     let t = fromHM(v, ref);
     if (t == null) return null;
-    // The time box has minute precision: "this minute" means exactly now
+    // The time box has minute precision: "this minute" means exactly now,
+    // and an untouched field keeps its exact stored time (with seconds)
     if (Math.abs(Date.now() - t) < 60000 && v === toHM(Date.now())) t = Date.now();
+    else if (f.value != null && v === toHM(f.value)) t = f.value;
     vals[f.id] = t; ref = t;
   }
   return vals;
@@ -162,6 +184,7 @@ $('editArriveBtn').onclick = () => openTimeModal({
   onSave: v => {
     if (v.a > Date.now() + 60000) return 'Ten čas je v budoucnosti.';
     const f = firstBeerStart();
+    if (f != null && v.a > f && sameMin(v.a, f)) v.a = f;
     if (f != null && v.a > f) return `Musí být před začátkem prvního piva (${clock(f)}).`;
     act(`Příchod nastaven na ${clock(v.a)}`, () => { state.start = v.a; });
   }
@@ -189,6 +212,7 @@ $('newPastBtn').onclick = () => openTimeModal({
   title: 'Nové pivo', text: 'Kdy jsi ho dostal?',
   fields: [{ id: 's', label: 'Začátek', value: Date.now() }],
   onSave: v => {
+    v.s = snapCur(v.s);
     const err = checkCurStart(v.s); if (err) return err;
     act(`Pivo začalo v ${clock(v.s)}`, () => { state.cur = v.s; state.curSm = lastSm(); });
   }
@@ -197,6 +221,7 @@ $('editCurBtn').onclick = () => openTimeModal({
   title: 'Aktuální pivo', text: 'Kdy jsi tohle pivo začal?',
   fields: [{ id: 's', label: 'Začátek', value: state.cur }],
   onSave: v => {
+    v.s = snapCur(v.s);
     const err = checkCurStart(v.s); if (err) return err;
     act(`Začátek změněn na ${clock(v.s)}`, () => { state.cur = v.s; });
   }
@@ -219,6 +244,7 @@ $('pastBtn').onclick = () => {
     fields: [{ id: 's', label: 'Začátek', value: defStart }, { id: 'e', label: 'Dopito', value: defEnd }],
     extra: sizeBox(lastSm()),
     onSave: v => {
+      Object.assign(v, snapBeer(v.s, v.e));
       const err = checkBeer(v.s, v.e); if (err) return err;
       const sm = $('smallChk').checked;
       act(`${sm ? 'Malé pivo' : 'Pivo'} přidáno (${clock(v.s)}–${clock(v.e)})`, () => { state.beers.push(withSize({ s: v.s, e: v.e }, sm)); });
@@ -247,6 +273,7 @@ $('list').onclick = e => {
       fields: [{ id: 's', label: 'Začátek', value: x.s }, { id: 'e', label: 'Dopito', value: x.e }],
       extra: sizeBox(x.sm),
       onSave: v => {
+        Object.assign(v, snapBeer(v.s, v.e, i));
         const err = checkBeer(v.s, v.e, i); if (err) return err;
         const sm = $('smallChk').checked;
         act(`Pivo #${i + 1} upraveno`, () => {
