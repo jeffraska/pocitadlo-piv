@@ -102,15 +102,21 @@ function drawReportCard() {
   const day = new Date(s.start || Date.now()).toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
   text(`${day} · ${clock(s.start)} – ${s.ended ? clock(state.end) : 'pořád v hospodě'}`, 50, 132, 25);
 
-  // --- Big count with ring (ring = share of time with a beer) ---
+  // --- Big count with ring: progress of the current beer vs. the average, same as on the "Teď" tab ---
   const cx = W / 2, cy = 285, r = 105;
   g.lineWidth = 15; g.lineCap = 'round';
   g.strokeStyle = CARD; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-  const wf = s.sessionMs > 0 ? Math.min(1, s.withMs / s.sessionMs) : 0;
-  if (wf > 0) { g.strokeStyle = AMBER; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wf); g.stroke(); }
+  let frac = 0, cap = '';
+  if (s.drinking && s.avg) { frac = s.curEl / s.avg; cap = `pivo #${s.n + 1}: ${Math.round(frac * 100)} % mého průměru`; }
+  else if (s.drinking) cap = `pivo #${s.n + 1} se pije`;
+  else if (!s.ended) cap = s.n ? 'žádné pivo v ruce' : 'čekám na první pivo';
+  if (frac > 0) {
+    g.strokeStyle = frac > 1 ? RED : AMBER;
+    g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, frac)); g.stroke();
+  }
   text(String(s.n), cx, cy + 40, 118, 800, AMBER2, 'center');
   text(pl(s.n, 'VYPITÉ PIVO', 'VYPITÁ PIVA', 'VYPITÝCH PIV') + (s.drinking ? ' (+1 v ruce)' : ''), cx, cy + r + 45, 23, 600, MUTED, 'center');
-  text(`kruh = čas s pivem v ruce (${pct(s.withMs) || '0 %'})`, cx, cy + r + 73, 19, 500, MUTED, 'center');
+  if (cap) text(cap, cx, cy + r + 73, 19, 500, MUTED, 'center');
 
   // --- Status line ---
   let status;
